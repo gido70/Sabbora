@@ -14,6 +14,9 @@
 برنامج عرض تفاعلي عربي وإنجليزي مستقل، لا يحتاج PowerPoint. يجهّز فيه المعلم درسه ويعرضه على السبورة، ويتفاعل معه الطلاب بالفرق والبطاقات الملونة، ولاحقًا من هواتفهم.
 
 ### ما يعمل الآن (وضع «السبورة وحدها»)
+- **دليل استخدام كامل داخل البرنامج:** موقع أم تطبيق، وأول درس، وطرق البناء، وأدوات العرض، والبطاقات، وأسئلة شائعة.
+- **مكتبة النماذج:** ٨ دروس جاهزة، منها دروس «دليل المعلم» ودرس «مصادر الطاقة» (٢٢ شريحة).
+- **درس بالذكاء الاصطناعي:** من نص الدرس أو PDF أو Word أو صور الكتاب إلى درس كامل بشرائح الشرح والأسئلة.
 - **واجهة بلغتين:** العربية والإنجليزية، مع تبديل فوري من أعلى الصفحة.
 - **دروس بلغتين:** لكل درس لغته (عربي من اليمين، إنجليزي من اليسار) بخط مناسب لكل لغة.
 - **الشرائح:** عنوان، شرح بنقاط، صورة، فيديو (ملف يعمل بلا إنترنت أو رابط YouTube).
@@ -43,6 +46,9 @@
 A standalone Arabic–English interactive presentation app that does not need PowerPoint. Teachers build a lesson and present it on the board; students take part in teams and with coloured cards, and later from their phones.
 
 ### Working now ("Board only" mode)
+- **A complete in-app user guide:** website or app, your first lesson, ways to build, presenting tools, cards and FAQ.
+- **Template library:** 8 ready lessons, including the Teacher's Guide lessons and the Energy Sources lesson (22 slides).
+- **AI lesson:** from lesson text, a PDF, a Word file or textbook photos to a full lesson with explanation slides and questions.
 - **Two interface languages:** Arabic and English, switched instantly from the top bar.
 - **Two lesson languages:** each lesson has its own language (Arabic right-to-left, English left-to-right) with a suitable typeface for each.
 - **Slides:** title, bullet explanation, image, video (an offline file or a YouTube link).
@@ -62,6 +68,7 @@ A standalone Arabic–English interactive presentation app that does not need Po
 | Component | License |
 |---|---|
 | pdf.js 3.11.174 | Apache-2.0 |
+| mammoth.js 1.8.0 | BSD-2-Clause |
 | IBM Plex Sans Arabic | SIL OFL 1.1 |
 | Inter | SIL OFL 1.1 |
 

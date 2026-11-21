@@ -229,3 +229,52 @@ footer.site strong{color:var(--ink)}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.hero-art{display:none}.grid3{grid-template-columns:1fr}.topbar-in{grid-template-columns:1fr;justify-items:center;padding-block:.6rem;gap:.4rem}.brand{order:-1}.topnav,.top-actions{justify-self:center}.topbar{position:static}.editor{grid-template-columns:1fr}.ed-side{border:0;border-bottom:1px solid var(--line)}.thumbs{flex-direction:row;overflow-x:auto}.thumbs li{min-width:150px}}
 @media(max-width:560px){.steps{grid-template-columns:1fr}.wrap{width:calc(100% - 1.2rem)}.hero{padding:1.3rem}}
 @media print{.topbar,footer.site{display:none}}
+
+/* ======== pages: guide, library, AI ======== */
+.page-head{margin:1.6rem 0 1.1rem}
+.page-head h1{font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.25}
+.page-head p{color:var(--muted);margin-top:.3rem;max-width:52rem}
+.quick{position:relative;text-decoration:none;color:inherit}
+.quick .go{position:absolute;bottom:1rem;inset-inline-end:1.2rem;color:var(--board);font-weight:700;font-size:1.2rem}
+.wel-grid{display:grid;gap:.6rem;margin-top:1rem}
+.wel-grid .btn{justify-content:flex-start}
+.guide-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:1.2rem;align-items:start}
+.g-toc{position:sticky;top:88px}
+.g-toc h3{font-size:1rem;margin-bottom:.4rem}
+.g-toc ol{margin:0;padding-inline-start:1.3rem}
+.g-toc li{margin:.3rem 0}
+.g-toc a{text-decoration:none;color:var(--ink)}
+.g-toc a:hover{color:var(--board);text-decoration:underline}
+.g-sec{margin-bottom:1rem;scroll-margin-top:90px}
+.g-sec h2{font-size:1.3rem;display:flex;gap:.6rem;align-items:center;margin-bottom:.6rem}
+.g-sec h4{font-size:1.05rem;margin:1rem 0 .3rem}
+.g-sec p{margin:.4rem 0}
+.g-num{width:2rem;height:2rem;flex:none;border-radius:50%;background:var(--amber);color:var(--navy);display:inline-grid;place-items:center;font-size:1rem;font-weight:700}
+.g-ol{counter-reset:g;list-style:none;padding:0;margin:.5rem 0}
+.g-ol li{counter-increment:g;position:relative;padding-inline-start:2.6rem;margin:.6rem 0;min-height:1.9rem}
+.g-ol li::before{content:counter(g);position:absolute;inset-inline-start:0;top:0;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--board);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem}
+html[lang=ar] .g-ol li::before{content:counter(g,arabic-indic)}
+.g-tip,.g-note{border-radius:12px;padding:.65rem .9rem;margin:.7rem 0}
+.g-tip{background:#e8f6ee;border:1px solid #bfe3cf;color:#155c3d}
+.g-note{background:#fff5df;border:1px solid #f1d79b;color:#6b4800}
+.g-table{overflow-x:auto;margin:.5rem 0}
+.g-table table{border-collapse:collapse;width:100%;font-size:.95rem}
+.g-table th,.g-table td{border:1px solid var(--line);padding:.5rem .7rem;text-align:start;vertical-align:top}
+.g-table thead th{background:var(--soft)}
+.g-table tbody th{background:#fafbfd;font-weight:600;white-space:nowrap}
+.g-faq{border:1px solid var(--line);border-radius:12px;padding:.55rem .9rem;margin:.45rem 0;background:#fff}
+.g-faq summary{cursor:pointer;font-weight:600}
+.g-next{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0 0}
+.filters{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}
+.ai-step{margin-bottom:1rem}
+.ai-step h2{font-size:1.2rem;display:flex;gap:.6rem;align-items:center;margin-bottom:.4rem}
+.checks{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;margin-top:.3rem}
+.check{display:flex;align-items:center;gap:.35rem;font-weight:400;margin:0}
+.files{list-style:none;padding:0;margin:.6rem 0 0;display:flex;flex-direction:column;gap:.35rem}
+.files li{display:flex;align-items:center;gap:.6rem;border:1px solid var(--line);border-radius:10px;padding:.3rem .6rem;background:#fff}
+.files li span:first-child{flex:1;overflow-wrap:anywhere}
+.ai-status{font-weight:600;color:var(--ok);margin-top:.6rem}
+.ai-status:empty{display:none}
+.ai-status.bad{color:var(--bad)}
+@media(max-width:900px){.guide-grid{grid-template-columns:1fr}.g-toc{position:static}.ai .row2{grid-template-columns:1fr!important}}
+html[lang=ar] .g-toc ol{list-style:arabic-indic}
