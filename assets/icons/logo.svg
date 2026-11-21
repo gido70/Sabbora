@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sabbora">
+  <rect width="512" height="512" rx="112" fill="#16233f"/>
+  <rect x="76" y="104" width="360" height="250" rx="22" fill="#f5b841"/>
+  <rect x="94" y="122" width="324" height="214" rx="12" fill="#1f3a5f"/>
+  <path d="M150 238l42 42 86-96" fill="none" stroke="#f7f5ee" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M306 214h70M306 254h52M306 294h64" stroke="#f7f5ee" stroke-width="14" stroke-linecap="round" opacity=".85"/>
+  <path d="M196 354l-34 70M316 354l34 70" stroke="#f5b841" stroke-width="18" stroke-linecap="round"/>
+  <rect x="330" y="358" width="70" height="18" rx="9" fill="#f7f5ee" transform="rotate(-12 365 367)"/>
+</svg>

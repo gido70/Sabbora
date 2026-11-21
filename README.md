@@ -1,0 +1,68 @@
+# سبّورة | Sabbora
+
+**حصة تفاعلية بإنترنت أو بدونه — Interactive lessons, online or offline.**
+
+**إعداد وتنفيذ: عبد الرحمن عوض الكريم (أبو هيثم)** — © 2026 جميع الحقوق محفوظة. انظر [LICENSE.md](LICENSE.md).
+**Created by Abdulrahman Awad Alkarim (Abu Haitham)** — © 2026 All rights reserved.
+
+> نسخة أولية للتجربة والنقاش. An early preview for testing and discussion.
+
+---
+
+## بالعربية
+
+برنامج عرض تفاعلي عربي وإنجليزي مستقل، لا يحتاج PowerPoint. يجهّز فيه المعلم درسه ويعرضه على السبورة، ويتفاعل معه الطلاب بالفرق والبطاقات الملونة، ولاحقًا من هواتفهم.
+
+### ما يعمل الآن (وضع «السبورة وحدها»)
+- **واجهة بلغتين:** العربية والإنجليزية، مع تبديل فوري من أعلى الصفحة.
+- **دروس بلغتين:** لكل درس لغته (عربي من اليمين، إنجليزي من اليسار) بخط مناسب لكل لغة.
+- **الشرائح:** عنوان، شرح بنقاط، صورة، فيديو (ملف يعمل بلا إنترنت أو رابط YouTube).
+- **الاستيراد:** ملف PDF (كل صفحة شريحة)، صور صفحات الكتاب، ملف فيديو، أسئلة من «دليل المعلم».
+- **الأسئلة:** اختيار من متعدد، صح أو خطأ، ملء الفراغ، إجابة قصيرة، سحابة كلمات، «أشِر إلى المكان» على صورة.
+- **فيديو تفاعلي:** أسئلة تظهر داخل الفيديو عند دقائق يحددها المعلم.
+- **أدوات العرض:** عدّ البطاقات الملونة لكل خيار، كشف الإجابة، القلم، المؤقت بصوت تنبيه، طالب عشوائي، فرق ولوحة نقاط، ملء الشاشة.
+- **الحزمة الورقية:** ورقة عمل، ومفتاح إجابات، وبطاقات إجابة ملونة للطباعة.
+- **ملف الدرس الواحد (.sabbora):** الدرس بصوره وفيديوهاته في ملف واحد يُشارك بالفلاش أو واتساب.
+- **يعمل بلا إنترنت** بعد أول زيارة، ويُثبَّت على الجهاز كتطبيق.
+
+### التشغيل
+- **على الإنترنت:** ارفع محتويات المجلد إلى مستودع GitHub جديد، ثم **Settings → Pages → Deploy from a branch → main → / (root)**.
+- **على جهازك:** شغّل خادمًا محليًا بسيطًا في المجلد، ثم افتح `http://localhost:8000`:
+  ```
+  python -m http.server 8000
+  ```
+  فتح `index.html` مباشرة من الملفات لا يكفي، لأن المتصفح يمنع الحفظ في هذه الحالة.
+
+### المرحلة التالية
+انظر [ROADMAP.md](ROADMAP.md): شبكة الفصل بلا إنترنت، ثم الحصص عبر الإنترنت.
+
+---
+
+## In English
+
+A standalone Arabic–English interactive presentation app that does not need PowerPoint. Teachers build a lesson and present it on the board; students take part in teams and with coloured cards, and later from their phones.
+
+### Working now ("Board only" mode)
+- **Two interface languages:** Arabic and English, switched instantly from the top bar.
+- **Two lesson languages:** each lesson has its own language (Arabic right-to-left, English left-to-right) with a suitable typeface for each.
+- **Slides:** title, bullet explanation, image, video (an offline file or a YouTube link).
+- **Import:** PDF (one slide per page), textbook photos, video files, questions from Teacher's Guide.
+- **Questions:** multiple choice, true or false, fill in the blank, short answer, word cloud, and "point to it" on an image.
+- **Interactive video:** questions appear inside the video at moments the teacher chooses.
+- **Presenting tools:** coloured-card tally per option, answer reveal, pen, timer with an alert sound, random student picker, teams and scoreboard, full screen.
+- **Paper pack:** worksheet, answer key and printable coloured answer cards.
+- **Single lesson file (.sabbora):** the whole lesson, with its images and videos, in one file to share by USB stick or WhatsApp.
+- **Works offline** after the first visit, and installs as an app.
+
+### Running it
+- **Online:** upload the folder contents to a new GitHub repository, then **Settings → Pages → Deploy from a branch → main → / (root)**.
+- **On your computer:** run a simple local server in the folder (`python -m http.server 8000`) and open `http://localhost:8000`. Opening `index.html` directly from the file system is not enough, because the browser blocks saving there.
+
+## Third-party components
+| Component | License |
+|---|---|
+| pdf.js 3.11.174 | Apache-2.0 |
+| IBM Plex Sans Arabic | SIL OFL 1.1 |
+| Inter | SIL OFL 1.1 |
+
+License files are in `vendor/`.
