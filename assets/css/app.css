@@ -236,8 +236,6 @@ footer.site strong{color:var(--ink)}
 .page-head p{color:var(--muted);margin-top:.3rem;max-width:52rem}
 .quick{position:relative;text-decoration:none;color:inherit}
 .quick .go{position:absolute;bottom:1rem;inset-inline-end:1.2rem;color:var(--board);font-weight:700;font-size:1.2rem}
-.wel-grid{display:grid;gap:.6rem;margin-top:1rem}
-.wel-grid .btn{justify-content:flex-start}
 .guide-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:1.2rem;align-items:start}
 .g-toc{position:sticky;top:88px}
 .g-toc h3{font-size:1rem;margin-bottom:.4rem}
@@ -278,3 +276,103 @@ html[lang=ar] .g-ol li::before{content:counter(g,arabic-indic)}
 .ai-status.bad{color:var(--bad)}
 @media(max-width:900px){.guide-grid{grid-template-columns:1fr}.g-toc{position:static}.ai .row2{grid-template-columns:1fr!important}}
 html[lang=ar] .g-toc ol{list-style:arabic-indic}
+
+/* Sabbora classroom theme */
+@font-face{font-family:Amiri;src:url("../../vendor/fonts/Amiri-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:Amiri;src:url("../../vendor/fonts/Amiri-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+:root{
+  --navy:#162844;--board:#25476b;--amber:#ffd375;--amber-d:#8e5c10;
+  --ink:#192b43;--muted:#4c5e75;--line:#d7dfea;--bg:#f4f6fa;--soft:#e9f0f9;
+  --ok:#166543;--bad:#a53522;--radius:18px;
+  --shadow:0 1px 2px rgba(22,40,68,.05),0 7px 20px rgba(22,40,68,.07);
+  --font-lesson-ar:Amiri,"Plex Arabic",Tahoma,serif;
+}
+:focus-visible{outline-color:#176d98}
+.topbar :focus-visible,.hero :focus-visible,.pbar :focus-visible{outline-color:var(--amber)}
+.topbar{box-shadow:0 3px 16px rgba(17,29,49,.18)}
+.topbar-in{grid-template-columns:minmax(170px,1fr) auto minmax(170px,1fr)}
+.topnav{grid-column:2;grid-row:1;justify-self:center;gap:.35rem}
+.topnav a{padding:.55rem .7rem;border:1px solid transparent;border-radius:10px}
+.topnav a:hover,.topnav a.on{background:#2b435f;border-color:#576d87;color:#fff}
+.brand{grid-column:1;grid-row:1;justify-self:start}
+.top-actions{grid-column:3;grid-row:1}
+html[lang=ar] .brand span,html[lang=ar] .hero h1,html[lang=ar] .section-head h2,html[lang=ar] .page-head h1{font-family:var(--font-lesson-ar)}
+.brand small{font-family:var(--font-ar)}
+html[lang=en] .brand small{font-family:var(--font-en)}
+.btn{min-height:40px}
+.btn.sm{min-height:34px}
+.btn.lg{min-height:46px}
+.hero{background:linear-gradient(135deg,#254b70,#162844 70%);border-radius:26px;padding:clamp(1.4rem,3.4vw,3.3rem);grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:2.4rem;box-shadow:0 14px 28px rgba(22,40,68,.13)}
+.hero h1{font-size:clamp(2rem,4.25vw,3.65rem);line-height:1.22}
+.hero p{color:#e1ebf7;line-height:1.75}
+.hero-art{max-width:390px;padding:9px;background:#3b5877;border:1px solid #617a96;border-radius:19px;box-shadow:0 14px 0 -6px #102038,0 25px 37px -15px #101b31}
+.hero-art:empty{display:none}
+.hero-slide{aspect-ratio:16/9;position:relative;border-radius:11px;overflow:hidden}
+#lessons{scroll-margin-top:88px}
+.section-head h2{font-size:1.75rem}
+.lessons{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.lesson-card .body{padding:.35rem 1.15rem 1.15rem}
+.lesson-card h3{font-size:1.2rem;overflow-wrap:anywhere}
+.lesson-card h3[dir=rtl]{font:700 1.4rem/1.35 var(--font-lesson-ar)}
+.lesson-card h3[dir=ltr]{font-family:var(--font-en)}
+.lesson-card .row{margin-top:auto;padding-top:.4rem}
+.lesson-card .row .btn.primary{padding-inline:1rem}
+.quick{padding:1.1rem}
+.quick p{padding-inline-end:1.4rem}
+.home-modes summary{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;font-weight:600}
+.home-modes .grid3{margin-top:.8rem}
+.ed-main,.ed-form,.ed-side,.ed-head,.row2>div{min-width:0}
+.ed-head .title-in{min-width:min(14rem,100%)}
+.ed-side,.ed-form{background:#fcfdff}
+.preview{outline:1px solid var(--line);border-radius:16px;flex:none}
+.opt-row{grid-template-columns:auto auto minmax(0,1fr) auto}
+.menu-pop{max-height:min(62vh,26rem);overflow:auto}
+.modal{max-height:calc(100dvh - 2rem);overflow:auto}
+html[dir=rtl] .guide table{direction:rtl;text-align:right}
+.stage[lang=ar]{font-family:var(--font-lesson-ar);text-align:right}
+.stage[lang=ar] .s-kicker,.stage[lang=ar] .count{font-family:var(--font-ar)}
+.stage[lang=ar].slide-end{text-align:center}
+.stage.slide-title,.stage.slide-end{background:linear-gradient(132deg,#315978,#162844 72%)}
+.slide-content{background:#fffdf7}
+.slide-content .s-body li::marker{color:var(--amber-d)}
+.opt{box-shadow:inset 0 -6px 0 rgba(0,0,0,.13)}
+.opt.c1,.opt.c3,.opt.c4,.opt.c6{color:#0b1422}
+.opt .shape{color:inherit}
+.opt .bar{background:currentColor;opacity:.12}
+.opt .count{background:rgba(255,255,255,.20)}
+.stage.revealed .opt.wrong{opacity:.64}
+.stage.revealed .opt.right{box-shadow:0 0 0 5px #fff,0 0 0 10px var(--ok)}
+.pbar{background:#16243c;gap:.45rem}
+.pbtn{min-height:42px;white-space:normal;align-items:center}
+.pbar .pbtn:nth-child(3){background:#325780;border-color:#55779d}
+.pbar .pbtn.on{background:var(--amber);color:var(--navy)}
+.panel,.timer-pop{max-width:calc(100% - 2rem)}
+@media(max-width:860px){
+  .topbar-in{grid-template-columns:1fr auto;gap:.3rem .65rem}
+  .brand{order:0}
+  .topnav{grid-row:2;grid-column:1/-1;justify-self:start}
+  .top-actions{grid-column:2}
+  .hero{grid-template-columns:minmax(0,1fr);gap:1.1rem}
+  .hero-art{display:none}
+  .ed-main{overflow:visible}
+}
+@media(max-width:560px){
+  .topnav{gap:.15rem}
+  .topnav a{padding:.4rem .52rem;font-size:.9rem}
+  .brand img{width:38px;height:38px}
+  .brand small{display:none}
+  .top-actions{gap:.28rem;flex-wrap:wrap;justify-content:flex-end}
+  .top-actions .btn{padding-inline:.55rem}
+  .hero{margin-top:1rem}
+  .hero .actions{gap:.5rem}
+  .hero .actions>*{white-space:normal}
+  .ed-main,.ed-form{padding:.75rem}
+  .ed-main .row2,.settings .row2{grid-template-columns:minmax(0,1fr)!important}
+  .pbar{gap:.3rem;padding:.4rem;max-height:40dvh;overflow:auto}
+  .pbtn{min-height:44px;padding:.35rem .55rem;font-size:.86rem}
+  .pbar .sp{flex:1 1 100%;height:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .mode,.opt,.opt .bar{transition:none}
+  .picker .name.final{animation:none}
+}

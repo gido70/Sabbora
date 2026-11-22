@@ -149,7 +149,7 @@
     const L = lesson.lang === "en" ? "en" : "ar";
     const tl = k => t(k, null, L);
     const st = ctx.state || {};
-    const stage = el("div", { class: "stage slide-" + slide.type + (L === "en" ? " en" : ""), dir: L === "en" ? "ltr" : "rtl" });
+    const stage = el("div", { class: "stage slide-" + slide.type + (L === "en" ? " en" : ""), dir: L === "en" ? "ltr" : "rtl", lang: L });
     if (st.revealed) stage.classList.add("revealed");
     const qNo = () => {
       const qs = lesson.slides.filter(s => QTYPES.includes(s.type));
@@ -298,53 +298,40 @@
     const main = el("main", { class: "wrap" },
       el("section", { class: "hero" },
         el("div", {},
-          el("span", { class: "badge", style: "background:rgba(255,255,255,.14);color:#fff", text: t("prototype_note") }),
-          el("h1", { text: t("home_title"), style: "margin-top:.6rem" }),
+          el("h1", { text: t("home_title") }),
           el("p", { text: t("home_sub") }),
           el("div", { class: "actions" },
             el("button", { class: "btn amber lg", type: "button", text: "+ " + t("new_lesson"), onclick: createLesson }),
-            el("a", { class: "btn ghost lg", href: "#/ai", text: "✨ " + t("ai_lesson") }),
+            el("a", { class: "btn ghost lg", href: "#/library", text: t("home_examples") }),
             el("button", { class: "btn ghost lg", type: "button", text: t("import_lesson"), onclick: importLessonFile }))),
         heroArt),
+      el("section", { class: "section", id: "lessons" },
+        el("div", { class: "section-head" }, el("h2", { text: t("my_lessons") }),
+          el("button", { class: "btn sm", type: "button", text: t("restore_samples"), onclick: async () => { await ensureSamples(true); route(); } })),
+        lessons.length ? el("div", { class: "lessons" }, lessons.map(lessonCard)) : el("div", { class: "empty", text: t("no_lessons") })),
       el("section", { class: "section" },
         el("div", { class: "section-head" }, el("h2", { text: t("qs_title") })),
         el("div", { class: "grid3" },
           quickCard("📘", t("nav_guide"), t("qs_guide_d"), "#/guide"),
           quickCard("📚", t("nav_library"), t("qs_lib_d"), "#/library"),
           quickCard("✨", t("ai_lesson"), t("qs_ai_d"), "#/ai"))),
-      el("section", { class: "section" },
-        el("div", { class: "section-head" }, el("h2", { text: t("modes_title") })),
+      el("details", { class: "section home-modes" },
+        el("summary", { text: t("modes_title") }),
         el("div", { class: "grid3" },
           modeCard("🧑‍🏫", "mode1", true), modeCard("📶", "mode2", false), modeCard("🌐", "mode3", false))),
-      el("section", { class: "section", id: "lessons" },
-        el("div", { class: "section-head" }, el("h2", { text: t("my_lessons") }),
-          el("button", { class: "btn sm", type: "button", text: t("restore_samples"), onclick: async () => { await ensureSamples(true); route(); } })),
-        lessons.length ? el("div", { class: "lessons" }, lessons.map(lessonCard)) : el("div", { class: "empty", text: t("no_lessons") })),
     );
     shell("home", main);
     // معاينة حيّة لسؤال تجريبي في الواجهة
     const demo = lessons.find(l => l.id === (settings.uiLang === "en" ? "sample-en" : "sample-ar")) || lessons[0];
     const q = demo?.slides.find(s => s.type === "mcq");
     if (q) {
-      const holder = el("div", { style: "aspect-ratio:16/9;position:relative;border-radius:14px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.35);border:4px solid rgba(255,255,255,.15)" });
+      const holder = el("div", { class: "hero-slide", "aria-hidden": "true" });
       heroArt.append(holder);
       mountStage(holder, renderSlide(q, demo, { mode: "present", state: { tally: [3, 14, 2, 1], revealed: true } }));
     }
-    welcome();
   }
   function quickCard(icon, title, desc, href) {
     return el("a", { class: "card mode quick", href }, el("span", { class: "mode-icon", text: icon }), el("h3", { text: title }), el("p", { text: desc }), el("span", { class: "go", text: (settings.uiLang === "ar" ? "← " : "→ ") }));
-  }
-  function welcome() {
-    if (readJSON("sabbora.welcomed", false)) return;
-    try { localStorage.setItem("sabbora.welcomed", "true"); } catch { /* */ }
-    const go = h => () => { location.hash = h; };
-    const body = el("div", {}, el("p", { text: t("wel_body") }),
-      el("div", { class: "wel-grid" },
-        el("button", { class: "btn lg", type: "button", onclick: () => { close(); go("#/guide")(); } }, "📘 " + t("nav_guide")),
-        el("button", { class: "btn lg", type: "button", onclick: () => { close(); go("#/library")(); } }, "📚 " + t("nav_library")),
-        el("button", { class: "btn lg", type: "button", onclick: () => { close(); go("#/ai")(); } }, "✨ " + t("ai_lesson"))));
-    const close = modal("👋 " + t("wel_title"), body, [{ label: t("wel_skip") }]);
   }
   function modeCard(icon, key, ready) {
     return el("button", { class: "card mode", type: "button", onclick: () => ready ? $("#lessons").scrollIntoView({ behavior: "smooth" }) : previewMode(key) },
@@ -363,7 +350,7 @@
     const thumb = el("div", { class: "thumb", onclick: () => { location.hash = "#/edit/" + l.id; } });
     const card = el("article", { class: "card lesson-card" }, thumb,
       el("div", { class: "body" },
-        el("h3", { text: l.title || t("untitled"), dir: l.lang === "en" ? "ltr" : "rtl" }),
+        el("h3", { text: l.title || t("untitled"), lang: l.lang === "en" ? "en" : "ar", dir: l.lang === "en" ? "ltr" : "rtl" }),
         el("div", { class: "meta" },
           el("span", { class: "badge", text: t(l.lang === "en" ? "badge_en" : "badge_ar") }),
           [subjectLabel(l.subject), l.grade].filter(Boolean).join(" • "),
@@ -722,9 +709,14 @@
     const card = i => `<div class="card4" style="background:${["#e5484d", "#3e63dd", "#f5a524", "#30a46c"][i]};color:${i === 2 ? "#2a1d00" : "#fff"}"><span>${SHAPES[i]}</span><b>${LETTERS[L][i]}</b></div>`;
     const ui = k => t(k);
     const uiDir = settings.uiLang === "ar" ? "rtl" : "ltr";
+    const amiri = weight => new URL("vendor/fonts/Amiri-" + weight + ".ttf", document.baseURI).href;
     const html = `<!doctype html><html lang="${L}" dir="${rtl ? "rtl" : "ltr"}"><head><meta charset="utf-8"><title>${esc(cur.title)} - ${tl("pack_title")}</title><style>
 @page{size:A4;margin:14mm}*{box-sizing:border-box}
-body{font-family:${rtl ? "'Segoe UI',Tahoma,Arial" : "Arial,'Segoe UI'"},sans-serif;color:#16233f;font-size:15px;line-height:1.6;margin:0;background:#e9edf4}
+@font-face{font-family:Amiri;src:url("${esc(amiri("Regular"))}") format("truetype");font-weight:400}
+@font-face{font-family:Amiri;src:url("${esc(amiri("Bold"))}") format("truetype");font-weight:700}
+body{font-family:${rtl ? "Amiri,'Segoe UI',Tahoma,Arial" : "Arial,'Segoe UI'"},sans-serif;color:#16233f;font-size:15px;line-height:1.6;margin:0;background:#e9edf4}
+.page,.bar{text-align:start}
+.bar[lang=ar]{font-family:Amiri,Arial,sans-serif}.bar[lang=en]{font-family:Arial,sans-serif}
 .page{background:#fff;max-width:210mm;margin:16px auto;padding:14mm;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 .bar{position:sticky;top:0;background:#16233f;color:#fff;padding:12px 16px;z-index:5}
 .bar .in{max-width:210mm;margin:0 auto;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
@@ -738,7 +730,7 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
 .foot{color:#888;font-size:11px;margin-top:20px}
 @media print{body{background:#fff}.bar{display:none}.page{box-shadow:none;margin:0;padding:0;max-width:none;break-after:page}.page:last-child{break-after:auto}}
 </style></head><body>
-<div class="bar" dir="${uiDir}"><div class="in"><div><h2>🖨 ${esc(ui("pack_how"))}</h2><ol><li>${esc(ui("pack_how_1"))}</li><li>${esc(ui("pack_how_2"))}</li><li>${esc(ui("pack_how_3"))}</li></ol></div><div style="display:flex;gap:8px"><button id="pp">${esc(ui("pack_print"))}</button><button id="pc" class="sec">${esc(ui("pack_close"))}</button></div></div></div>
+<div class="bar" lang="${settings.uiLang}" dir="${uiDir}"><div class="in"><div><h2>🖨 ${esc(ui("pack_how"))}</h2><ol><li>${esc(ui("pack_how_1"))}</li><li>${esc(ui("pack_how_2"))}</li><li>${esc(ui("pack_how_3"))}</li></ol></div><div style="display:flex;gap:8px"><button id="pp">${esc(ui("pack_print"))}</button><button id="pc" class="sec">${esc(ui("pack_close"))}</button></div></div></div>
 <div class="page"><h1>${esc(cur.title)}</h1><div class="meta">${esc([cur.subject, cur.grade].filter(Boolean).join(" • "))}</div>
 <h2 style="margin-top:18px">${tl("pack_worksheet")}</h2><div class="name">${tl("pack_name")}:</div>${ws || "—"}</div>
 <div class="page"><h2>${tl("pack_key")}</h2><ol>${key}</ol></div>
@@ -747,7 +739,7 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
     const w = window.open("", "_blank");
     if (!w) { toast("Pop-up blocked"); return; }
     w.document.write(html); w.document.close(); w.focus();
-    w.document.getElementById("pp").addEventListener("click", () => w.print());
+    w.document.getElementById("pp").addEventListener("click", async () => { await w.document.fonts?.ready; w.print(); });
     w.document.getElementById("pc").addEventListener("click", () => w.close());
   }
 
@@ -1026,7 +1018,7 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
         const thumb = el("div", { class: "thumb" });
         const qn = l.slides.filter(s => QTYPES.includes(s.type)).length;
         grid.append(el("article", { class: "card lesson-card" }, thumb, el("div", { class: "body" },
-          el("h3", { text: l.title, dir: l.lang === "en" ? "ltr" : "rtl" }),
+          el("h3", { text: l.title, lang: l.lang === "en" ? "en" : "ar", dir: l.lang === "en" ? "ltr" : "rtl" }),
           el("div", { class: "meta" }, el("span", { class: "badge", text: t(l.lang === "en" ? "badge_en" : "badge_ar") }), [subjectLabel(l.subject), l.grade].filter(Boolean).join(" • "), el("span", { text: slidesN(l.slides.length) })),
           el("div", { class: "meta", text: [...new Set(l.slides.filter(s => QTYPES.includes(s.type)).map(s => t("t_" + s.type)))].join("، ") + (qn ? "" : "") }),
           el("div", { class: "row" },

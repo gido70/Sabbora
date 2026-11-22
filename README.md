@@ -71,5 +71,6 @@ A standalone Arabic–English interactive presentation app that does not need Po
 | mammoth.js 1.8.0 | BSD-2-Clause |
 | IBM Plex Sans Arabic | SIL OFL 1.1 |
 | Inter | SIL OFL 1.1 |
+| Amiri | SIL OFL 1.1 |
 
 License files are in `vendor/`.
