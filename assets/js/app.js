@@ -8,7 +8,17 @@
   const SKEY = "sabbora.settings";
   const settings = Object.assign({ uiLang: "ar", classList: [], teams: 2, timer: 60 }, readJSON(SKEY, {}));
   function readJSON(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }
-  function saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch { /* */ } }
+  /* الفصول: [{id, name, grade, section, students:[{name, sid}]}] */
+  if (!Array.isArray(settings.classes)) {
+    settings.classes = settings.classList.length ? [{ id: "c1", name: settings.uiLang === "en" ? "My class" : "فصلي", grade: "", section: "", students: settings.classList.map(n => ({ name: n })) }] : [];
+    settings.activeClass = settings.classes[0]?.id || null;
+  }
+  function activeNames() {
+    const c = settings.classes.find(x => x.id === settings.activeClass) || settings.classes[0];
+    return c ? c.students.map(s => s.name) : [];
+  }
+  function saveSettings() {
+    settings.classList = activeNames(); try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch { /* */ } }
   const dict = lang => window.I18N[lang] || window.I18N.ar;
   function t(key, vars, lang = settings.uiLang) {
     let s = dict(lang)[key] ?? dict("ar")[key] ?? key;
@@ -23,6 +33,16 @@
     const m = n % 100;
     return num(n, "ar") + (m >= 3 && m <= 10 ? " شرائح" : " شريحة");
   }
+  /* عدّ بصياغة عربية صحيحة: [واحد، اثنان، ٣–١٠، ١١ فأكثر] */
+  function countN(n, ar, en, lang = settings.uiLang) {
+    if (lang !== "ar") return num(n, "en") + " " + (n === 1 ? en[0] : en[1]);
+    if (n === 1) return ar[0];
+    if (n === 2) return ar[1];
+    const m = n % 100;
+    return num(n, "ar") + " " + (m >= 3 && m <= 10 ? ar[2] : ar[3]);
+  }
+  const studentsN = n => countN(n, ["طالب واحد", "طالبان", "طلاب", "طالبًا"], ["student", "students"]);
+  const classesN = n => countN(n, ["فصل واحد", "فصلين", "فصول", "فصلًا"], ["class", "classes"]);
   /* أسماء المواد بلغة الواجهة */
   const SUBJECTS = [["العلوم", "Science"], ["اللغة العربية", "Arabic"], ["الرياضيات", "Math"], ["التربية الإسلامية", "Islamic Studies"], ["الدراسات الاجتماعية", "Social Studies"], ["اللغة الإنجليزية", "English"], ["الحاسوب", "Computing"]];
   function subjectLabel(sub) {
@@ -92,7 +112,7 @@
 
   /* ---------- نموذج البيانات ---------- */
   const QTYPES = ["mcq", "tf", "fill", "short", "cloud", "point"];
-  const CTYPES = ["title", "content", "image", "video"];
+  const CTYPES = ["title", "content", "image", "table", "video"];
   const SHAPES = ["▲", "◆", "●", "■", "★", "⬟"];
   const LETTERS = { ar: ["أ", "ب", "ج", "د", "هـ", "و"], en: ["A", "B", "C", "D", "E", "F"] };
   const TEAM_COLORS = ["#e5484d", "#3e63dd", "#f5a524", "#30a46c", "#8e4ec6", "#12a594"];
@@ -103,6 +123,7 @@
     if (type === "fill" || type === "short") s.answer = "";
     if (type === "point") s.hot = null;
     if (type === "video") s.cues = [];
+    if (type === "table") s.rows = [["", ""], ["", ""], ["", ""]];
     if (type === "title") s.title = lang === "en" ? "Lesson title" : "عنوان الدرس";
     return s;
   }
@@ -255,6 +276,17 @@
       case "end":
         stage.append(el("div", { class: "s-main", text: tl("p_end") }), el("div", { class: "s-sub", text: tl("p_end_sub") }));
         break;
+      case "table": {
+        stage.append(el("div", { class: "s-title", text: slide.title || "" }));
+        const rows = (slide.rows || []).filter(r => r.some(c => String(c || "").trim()));
+        const cols = Math.max(1, ...rows.map(r => r.length));
+        const tb = el("table", { class: "s-table" + (cols > 4 ? " dense" : "") }, ...rows.map((r, ri) => el("tr", {}, ...Array.from({ length: cols }, (_, k) => el(ri === 0 ? "th" : "td", { text: r[k] || "", dir: "auto" })))));
+        stage.append(el("div", { class: "s-table-wrap" }, rows.length ? tb : el("div", { class: "s-ph", text: "▦" })));
+        break;
+      }
+      case "board":
+        stage.classList.add("board-" + (slide.bg || "white"));
+        break;
     }
     return stage;
   }
@@ -302,6 +334,7 @@
           el("p", { text: t("home_sub") }),
           el("div", { class: "actions" },
             el("button", { class: "btn amber lg", type: "button", text: "+ " + t("new_lesson"), onclick: createLesson }),
+            el("button", { class: "btn ghost lg", type: "button", text: "📥 " + t("lesson_from_file"), onclick: () => importAny(false) }),
             el("a", { class: "btn ghost lg", href: "#/library", text: t("home_examples") }),
             el("button", { class: "btn ghost lg", type: "button", text: t("import_lesson"), onclick: importLessonFile }))),
         heroArt),
@@ -477,11 +510,11 @@
     const btn = el("button", { class: "btn amber", type: "button", "aria-expanded": "false", text: "+ " + t("add_slide") });
     const pop = el("div", { class: "menu-pop", hidden: true });
     const item = (ico, label, fn) => el("button", { type: "button", onclick: () => { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); fn(); } }, el("span", { class: "ico", text: ico }), label);
-    const icons = { title: "🅣", content: "📝", image: "🖼", video: "🎬", mcq: "🔘", tf: "✔✘", fill: "▁", short: "💬", cloud: "☁️", point: "📍" };
+    const icons = { title: "🅣", content: "📝", image: "🖼", table: "▦", video: "🎬", mcq: "🔘", tf: "✔✘", fill: "▁", short: "💬", cloud: "☁️", point: "📍" };
     pop.append(el("h4", { text: t("add_content") }), ...CTYPES.map(k => item(icons[k], t("t_" + k), () => addSlide(k))),
       el("h4", { text: t("add_question") }), ...QTYPES.map(k => item(icons[k], t("t_" + k), () => addSlide(k))),
       el("h4", { text: t("add_import") }),
-      item("📄", t("import_pdf"), importPdf), item("📷", t("import_images"), importImages), item("🎞", t("import_video"), importVideo), item("🧩", t("import_dalil"), importDalilInto));
+      item("📥", t("import_any"), () => importAny(true)), item("🧩", t("import_dalil"), importDalilInto), item("📊", t("bank_tpl"), downloadBank));
     btn.addEventListener("click", e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute("aria-expanded", String(!pop.hidden)); });
     document.addEventListener("click", e => { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
     wrap.append(btn, pop);
@@ -544,7 +577,7 @@
       if (help) form.append(el("p", { class: "help", text: help }));
       return c;
     };
-    const icons = { title: "🅣", content: "📝", image: "🖼", video: "🎬", mcq: "🔘", tf: "✔", fill: "▁", short: "💬", cloud: "☁️", point: "📍" };
+    const icons = { title: "🅣", content: "📝", image: "🖼", table: "▦", video: "🎬", mcq: "🔘", tf: "✔", fill: "▁", short: "💬", cloud: "☁️", point: "📍" };
     form.append(el("h3", {}, icons[s.type] + " " + t("t_" + s.type)), el("p", { class: "help", style: "margin:0 0 .3rem", text: t("help_" + s.type) }),
       el("div", { style: "display:flex;gap:.35rem;flex-wrap:wrap;margin:.4rem 0 .2rem" },
         el("button", { class: "btn sm icon", type: "button", title: t("move_up"), "aria-label": t("move_up"), disabled: sel === 0 || null, onclick: () => moveSlide(-1), text: "↑" }),
@@ -564,6 +597,14 @@
       case "title": input(t("f_title"), "title"); input(t("f_subtitle"), "text"); break;
       case "content": input(t("f_title"), "title"); input(t("f_text"), "text", { area: true, help: t("f_text_help") }); imagePicker(); break;
       case "image": input(t("f_title"), "title"); imagePicker(); break;
+      case "table": {
+        input(t("f_title"), "title");
+        const ta = el("textarea", { dir, rows: 8, class: "mono" });
+        ta.value = (s.rows || []).map(r => r.join(" | ")).join("\n");
+        ta.addEventListener("input", () => { s.rows = ta.value.split("\n").map(l => l.split("|").map(c => c.trim())).slice(0, 14); changed(); });
+        form.append(el("label", { text: t("f_table") }), ta, el("p", { class: "help", text: t("f_table_help") }));
+        break;
+      }
       case "video": {
         input(t("f_title"), "title");
         form.append(el("label", { text: t("f_video_file") }),
@@ -689,6 +730,45 @@
     } catch (e) { toast(e.message === "not" ? t("msg_not_lesson") : t("msg_import_fail")); }
   }
 
+  /* ---------- استيراد أي ملف ---------- */
+  async function storeSlides(list) {
+    for (const sl of list) {
+      if (sl._blob) { sl.media = await DB.putMedia(sl._blob); await DB.url(sl.media); }
+      if (sl._video) { sl.video = await DB.putMedia(sl._video); await DB.url(sl.video); }
+      delete sl._blob; delete sl._video;
+      sl.id = DB.uid();
+      if (sl.type === "content" && !sl.media) delete sl.media;
+    }
+    return list;
+  }
+  function downloadBank() { const f = Importer.bankTemplate(settings.uiLang); download(f.name, f.blob); }
+  async function importAny(intoEditor) {
+    const files = await pickFiles(Importer.accept, true);
+    if (!files.length) return;
+    const busy = el("div", { class: "busy" }, el("div", { class: "spin" }), el("span", { id: "busy-msg", text: t("imp_reading") }));
+    document.body.append(busy);
+    try {
+      const r = await Importer.parse(files, { cont: settings.uiLang === "en" ? "(cont.)" : "(تابع)", onProgress: (p, n) => { const m = $("#busy-msg"); if (m) m.textContent = t("msg_pdf_reading", { p: num(p), n: num(n) }); } });
+      if (!r.slides.length) throw new Error("empty");
+      const slides = await storeSlides(r.slides);
+      if (intoEditor && cur) {
+        cur.slides.splice(sel + 1, 0, ...slides); sel = sel + 1;
+        scheduleSave(); drawThumbs(); drawPreview(); drawForm();
+      } else {
+        const l = newLesson();
+        l.title = r.title || l.title; l.lang = r.lang;
+        l.slides = slides[0].type === "title" ? slides : [Object.assign(newSlide("title", r.lang), { title: l.title }), ...slides];
+        await DB.saveLesson(l);
+        location.hash = "#/edit/" + l.id;
+      }
+      toast(t("msg_imported", { n: slidesN(slides.length) }) + (r.note ? " • " + t("imp_pdf_cut", { n: num(Number(r.note.split(":")[1])) }) : ""));
+    } catch (e) {
+      console.warn(e);
+      const m = String(e.message || "");
+      toast(m.startsWith("old:") ? t("imp_old", { x: m.slice(4) }) : m === "type" ? t("imp_type") : m === "empty" ? t("imp_empty") : t("msg_import_fail"));
+    } finally { busy.remove(); }
+  }
+
   /* ---------- الحزمة الورقية ---------- */
   function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
   function printPack() {
@@ -744,81 +824,166 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
   }
 
   /* ---------- وضع العرض (السبورة وحدها) ---------- */
+  const PEN_COLORS = ["#e5484d", "#3e63dd", "#30a46c", "#f5b841", "#8e4ec6", "#16233f", "#ffffff", "#ff8a3d"];
+  const DRAW_TOOLS = ["pen", "hl", "shape", "eraser", "text", "laser"];
   async function viewPresent(id, startAt) {
     const lesson = await DB.lesson(id);
     if (!lesson) { location.hash = "#/"; return; }
     await preloadMedia(lesson);
     applyLang();
+    const L = lesson.lang === "en" ? "en" : "ar";
     const slides = [...lesson.slides, { id: "end", type: "end" }];
     let i = Math.min(Math.max(0, Number(startAt) || 0), slides.length - 1);
-    const states = new Map(); const inks = new Map();
+    const states = new Map(), annots = new Map();
     const stateOf = s => { if (!states.has(s.id)) states.set(s.id, { tally: [], words: [], pins: [], revealed: false, cues: new Set() }); return states.get(s.id); };
+    const annOf = s => { if (!annots.has(s.id)) annots.set(s.id, []); return annots.get(s.id); };
     const TKEY = "sabbora.teams." + lesson.id;
     let teams = readJSON(TKEY, null) || Array.from({ length: settings.teams }, (_, k) => ({ name: t("p_team", { n: num(k + 1) }), score: 0, color: TEAM_COLORS[k] }));
     const saveTeams = () => { try { localStorage.setItem(TKEY, JSON.stringify(teams)); } catch { /* */ } };
-    let penOn = false, penColor = "#e5484d", stage = null;
+    let tool = "none", color = PEN_COLORS[0], size = 2, shape = "arrow", stage = null, scale = 1;
 
-    const root = el("div", { class: "present", tabindex: "-1" });
+    const root = el("div", { class: "present tool-none", tabindex: "-1" });
     const viewport = el("div", { class: "viewport" });
     const holder = el("div", { class: "stage-holder" });
     const ink = el("canvas", { class: "ink", width: 1600, height: 900 });
+    const laser = el("canvas", { class: "laser", width: 1600, height: 900 });
+    const tlayer = el("div", { class: "tlayer", dir: L === "en" ? "ltr" : "rtl", lang: L });
+    const curtain = el("div", { class: "curtain", hidden: true }, el("div", { class: "curtain-handle", title: t("p_curtain_drag") }, "⇕"));
+    const sub = el("div", { class: "psub", hidden: true });
     const bar = el("div", { class: "pbar" });
     viewport.append(holder);
-    root.append(viewport, bar);
+    root.append(viewport, sub, bar);
     app().replaceChildren(root);
     root.focus();
 
     const fit = () => {
       const W = viewport.clientWidth - 24, H = viewport.clientHeight - 24;
-      const s = Math.min(W / 1600, H / 900);
-      holder.style.width = 1600 * s + "px"; holder.style.height = 900 * s + "px";
-      holder.style.left = (viewport.clientWidth - 1600 * s) / 2 + "px"; holder.style.top = (viewport.clientHeight - 900 * s) / 2 + "px";
-      if (stage) stage.style.transform = `scale(${s})`;
+      scale = Math.min(W / 1600, H / 900);
+      holder.style.width = 1600 * scale + "px"; holder.style.height = 900 * scale + "px";
+      holder.style.left = (viewport.clientWidth - 1600 * scale) / 2 + "px"; holder.style.top = (viewport.clientHeight - 900 * scale) / 2 + "px";
+      [stage, tlayer].forEach(x => { if (x) x.style.transform = `scale(${scale})`; });
     };
     new ResizeObserver(fit).observe(viewport);
 
-    /* القلم */
-    const ctx = ink.getContext("2d");
-    let drawing = false, last = null;
+    /* ---------- الرسم والكتابة (عناصر قابلة للتراجع والمسح) ---------- */
+    const ctx = ink.getContext("2d"), lctx = laser.getContext("2d");
     const pos = e => { const r = ink.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1600 / r.width, y: (e.clientY - r.top) * 900 / r.height }; };
-    ink.addEventListener("pointerdown", e => { if (!penOn) return; drawing = true; last = pos(e); ink.setPointerCapture(e.pointerId); });
-    ink.addEventListener("pointermove", e => {
-      if (!drawing) return; const p = pos(e);
-      ctx.strokeStyle = penColor; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
+    const widthOf = (tl, sz) => tl === "hl" ? [18, 30, 48][sz - 1] : [4, 8, 14][sz - 1];
+    function drawObj(o) {
+      ctx.save();
+      ctx.strokeStyle = o.color; ctx.fillStyle = o.color; ctx.lineWidth = o.w; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      if (o.kind === "hl") { ctx.globalAlpha = 0.35; ctx.lineCap = "butt"; }
+      if (o.kind === "pen" || o.kind === "hl") {
+        const p = o.pts; ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y);
+        for (let k = 1; k < p.length - 1; k++) { const mx = (p[k].x + p[k + 1].x) / 2, my = (p[k].y + p[k + 1].y) / 2; ctx.quadraticCurveTo(p[k].x, p[k].y, mx, my); }
+        const lp = p[p.length - 1]; ctx.lineTo(lp.x, lp.y); ctx.stroke();
+      } else if (o.kind === "line" || o.kind === "arrow") {
+        ctx.beginPath(); ctx.moveTo(o.x1, o.y1); ctx.lineTo(o.x2, o.y2); ctx.stroke();
+        if (o.kind === "arrow") { const a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), h = 18 + o.w * 2.2; ctx.beginPath(); ctx.moveTo(o.x2, o.y2); ctx.lineTo(o.x2 - h * Math.cos(a - 0.45), o.y2 - h * Math.sin(a - 0.45)); ctx.lineTo(o.x2 - h * Math.cos(a + 0.45), o.y2 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); }
+      } else if (o.kind === "rect") ctx.strokeRect(Math.min(o.x1, o.x2), Math.min(o.y1, o.y2), Math.abs(o.x2 - o.x1), Math.abs(o.y2 - o.y1));
+      else if (o.kind === "circle") { ctx.beginPath(); ctx.ellipse((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2, Math.abs(o.x2 - o.x1) / 2, Math.abs(o.y2 - o.y1) / 2, 0, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.restore();
+    }
+    function redraw(temp) { ctx.clearRect(0, 0, 1600, 900); annOf(slides[i]).filter(o => o.kind !== "text").forEach(drawObj); if (temp) drawObj(temp); }
+    const distSeg = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1; const tt = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)); return Math.hypot(p.x - a.x - tt * dx, p.y - a.y - tt * dy); };
+    function hit(o, p) {
+      const r = 16 + (o.w || 0) / 2;
+      if (o.pts) return o.pts.some((q, k) => k && distSeg(p, o.pts[k - 1], q) < r) || (o.pts.length === 1 && Math.hypot(p.x - o.pts[0].x, p.y - o.pts[0].y) < r);
+      if (o.kind === "line" || o.kind === "arrow") return distSeg(p, { x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }) < r;
+      if (o.kind === "rect" || o.kind === "circle") { const x0 = Math.min(o.x1, o.x2) - r, x1 = Math.max(o.x1, o.x2) + r, y0 = Math.min(o.y1, o.y2) - r, y1 = Math.max(o.y1, o.y2) + r; return p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && !(p.x > x0 + 2 * r && p.x < x1 - 2 * r && p.y > y0 + 2 * r && p.y < y1 - 2 * r); }
+      return false;
+    }
+    let cur = null;
+    ink.addEventListener("pointerdown", e => {
+      if (!DRAW_TOOLS.includes(tool) || tool === "laser") return;
+      const p = pos(e);
+      if (tool === "text") { e.preventDefault(); addText(p); return; }
+      ink.setPointerCapture(e.pointerId);
+      if (tool === "eraser") { cur = { erase: true }; eraseAt(p); return; }
+      if (tool === "pen" || tool === "hl") cur = { kind: tool, color, w: widthOf(tool, size), pts: [p] };
+      else cur = { kind: shape, color, w: widthOf("pen", size), x1: p.x, y1: p.y, x2: p.x, y2: p.y };
     });
-    ink.addEventListener("pointerup", () => { drawing = false; });
-    const saveInk = () => { inks.set(slides[i].id, ctx.getImageData(0, 0, 1600, 900)); };
-    const loadInk = () => { ctx.clearRect(0, 0, 1600, 900); const d = inks.get(slides[i].id); if (d) ctx.putImageData(d, 0, 0); };
+    ink.addEventListener("pointermove", e => {
+      const p = pos(e);
+      if (tool === "laser") { trail.push({ ...p, t: performance.now() }); if (!laserRaf) laserRaf = requestAnimationFrame(drawLaser); return; }
+      if (!cur) return;
+      if (cur.erase) { eraseAt(p); return; }
+      if (cur.pts) { cur.pts.push(p); redraw(cur); } else { cur.x2 = p.x; cur.y2 = p.y; if (e.shiftKey && cur.kind !== "arrow" && cur.kind !== "line") { const d = Math.max(Math.abs(cur.x2 - cur.x1), Math.abs(cur.y2 - cur.y1)); cur.x2 = cur.x1 + Math.sign(cur.x2 - cur.x1 || 1) * d; cur.y2 = cur.y1 + Math.sign(cur.y2 - cur.y1 || 1) * d; } redraw(cur); }
+    });
+    const endStroke = () => { if (cur && !cur.erase) { if (cur.pts || Math.hypot(cur.x2 - cur.x1, cur.y2 - cur.y1) > 6) annOf(slides[i]).push(cur); redraw(); } cur = null; };
+    ink.addEventListener("pointerup", endStroke); ink.addEventListener("pointercancel", endStroke);
+    function eraseAt(p) { const list = annOf(slides[i]); const before = list.length; for (let k = list.length - 1; k >= 0; k--) if (list[k].kind !== "text" && hit(list[k], p)) list.splice(k, 1); if (list.length !== before) redraw(); }
+    function undo() { const list = annOf(slides[i]); const o = list.pop(); if (!o) return; if (o.kind === "text") drawTexts(); else redraw(); }
+    function clearAll() { annots.set(slides[i].id, []); redraw(); drawTexts(); }
 
+    /* مربعات النص بلوحة المفاتيح */
+    const textSize = () => [34, 48, 68][size - 1];
+    function addText(p) {
+      const o = { kind: "text", x: p.x, y: p.y - textSize() * 0.6, color: color === "#ffffff" && !slides[i].type.startsWith("board") ? "#16233f" : color, fs: textSize(), text: "" };
+      annOf(slides[i]).push(o); drawTexts(o);
+    }
+    function drawTexts(focus) {
+      tlayer.replaceChildren();
+      const list = annOf(slides[i]);
+      const drop = (o, wrap) => { const k = list.indexOf(o); if (k >= 0) list.splice(k, 1); wrap.remove(); };
+      list.filter(o => o.kind === "text").forEach(o => {
+        const wrap = el("div", { class: "twrap", style: `left:${o.x}px;top:${o.y}px` });
+        const box = el("div", { class: "tbox", contenteditable: tool === "text" ? "true" : "false", dir: "auto", spellcheck: "false", style: `color:${o.color};font-size:${o.fs}px` });
+        box.textContent = o.text;
+        box.addEventListener("input", () => { o.text = box.innerText; });
+        box.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") box.blur(); });
+        box.addEventListener("blur", () => { if (!o.text.trim()) drop(o, wrap); });
+        wrap.addEventListener("pointerdown", e => { if (tool === "eraser") { e.preventDefault(); e.stopPropagation(); drop(o, wrap); } });
+        const grip = el("span", { class: "tgrip", title: t("p_move") }, "⠿");
+        grip.addEventListener("pointerdown", e => {
+          e.preventDefault(); e.stopPropagation(); grip.setPointerCapture(e.pointerId);
+          const sx = e.clientX, sy = e.clientY, ox = o.x, oy = o.y;
+          const mv = ev => { o.x = ox + (ev.clientX - sx) / scale; o.y = oy + (ev.clientY - sy) / scale; wrap.style.left = o.x + "px"; wrap.style.top = o.y + "px"; };
+          const up = () => { grip.removeEventListener("pointermove", mv); grip.removeEventListener("pointerup", up); };
+          grip.addEventListener("pointermove", mv); grip.addEventListener("pointerup", up);
+        });
+        wrap.append(grip, box);
+        tlayer.append(wrap);
+        if (o === focus) { box.focus(); requestAnimationFrame(() => { if (document.activeElement !== box) box.focus(); }); }
+      });
+    }
+
+    /* مؤشر الليزر */
+    let trail = [], laserRaf = 0;
+    function drawLaser() {
+      const now = performance.now(); trail = trail.filter(p => now - p.t < 450);
+      lctx.clearRect(0, 0, 1600, 900);
+      trail.forEach((p, k) => { const a = 1 - (now - p.t) / 450; lctx.beginPath(); lctx.fillStyle = `rgba(255,40,40,${a * 0.55})`; lctx.arc(p.x, p.y, 6 + 10 * a, 0, Math.PI * 2); lctx.fill(); if (k === trail.length - 1) { lctx.beginPath(); lctx.fillStyle = "#ff2b2b"; lctx.shadowColor = "#ff2b2b"; lctx.shadowBlur = 24; lctx.arc(p.x, p.y, 13, 0, Math.PI * 2); lctx.fill(); lctx.shadowBlur = 0; } });
+      laserRaf = trail.length ? requestAnimationFrame(drawLaser) : 0;
+    }
+
+    function setTool(tl) {
+      tool = tool === tl && tl !== "none" ? "none" : tl;
+      root.className = "present tool-" + tool;
+      if (tool !== "laser") lctx.clearRect(0, 0, 1600, 900);
+      drawTexts(); drawSub(); drawBar();
+    }
+
+    /* ---------- رسم الشريحة ---------- */
     function draw() {
       const s = slides[i], st = stateOf(s);
       stage = renderSlide(s, lesson, { mode: "present", state: st });
-      holder.replaceChildren(stage, ink);
-      fit(); loadInk();
-      // تفاعلات الأسئلة
+      holder.replaceChildren(stage, ink, tlayer, laser, curtain);
+      fit(); redraw(); drawTexts();
       if (s.type === "mcq" || s.type === "tf") {
-        stage.querySelectorAll(".opt").forEach(o => o.addEventListener("click", ev => {
-          if (penOn) return;
-          const k = Number(o.dataset.i);
-          st.tally[k] = Math.max(0, (st.tally[k] || 0) + (ev.shiftKey ? -1 : 1));
-          draw();
-        }));
+        stage.querySelectorAll(".opt").forEach(o => o.addEventListener("click", ev => { const k = Number(o.dataset.i); st.tally[k] = Math.max(0, (st.tally[k] || 0) + (ev.shiftKey ? -1 : 1)); draw(); }));
         stage.querySelectorAll(".opt").forEach(o => o.addEventListener("contextmenu", ev => { ev.preventDefault(); const k = Number(o.dataset.i); st.tally[k] = Math.max(0, (st.tally[k] || 0) - 1); draw(); }));
       }
       if (s.type === "point") {
         const im = stage.querySelector(".point-img img");
-        im?.addEventListener("click", e => { if (penOn) return; const r = im.getBoundingClientRect(); st.pins.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }); draw(); });
+        im?.addEventListener("click", e => { const r = im.getBoundingClientRect(); st.pins.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }); draw(); });
         if (im) im.style.cursor = "crosshair";
       }
       if (s.type === "video" && s.video) {
         const v = stage.querySelector("video");
-        v?.addEventListener("timeupdate", () => {
-          const cue = (s.cues || []).find(c => !st.cues.has(c.id) && v.currentTime >= c.t);
-          if (cue) { st.cues.add(cue.id); v.pause(); showCue(cue, v); }
-        });
+        v?.addEventListener("timeupdate", () => { const cue = (s.cues || []).find(c => !st.cues.has(c.id) && v.currentTime >= c.t); if (cue) { st.cues.add(cue.id); v.pause(); showCue(cue, v); } });
       }
-      const old = viewport.querySelector(".cloud-input"); old?.remove();
+      viewport.querySelector(".cloud-input")?.remove();
       if (s.type === "cloud") {
         const inp = el("input", { type: "text", placeholder: t("p_add_word", null, lesson.lang), dir: "auto", "aria-label": t("p_add_word", null, lesson.lang) });
         inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter" && inp.value.trim()) { st.words.push(inp.value.trim()); inp.value = ""; draw(); viewport.querySelector(".cloud-input input")?.focus(); } });
@@ -843,34 +1008,69 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
       render();
       stage.append(ov);
     }
+
+    /* ---------- الشريط الفرعي لأدوات الرسم ---------- */
+    function drawSub() {
+      const drawing = ["pen", "hl", "shape", "text"].includes(tool);
+      sub.hidden = !drawing && tool !== "eraser";
+      if (sub.hidden) return;
+      const parts = [];
+      if (tool === "shape") parts.push(el("span", { class: "grp" }, ...[["line", "╱"], ["arrow", "➚"], ["rect", "▭"], ["circle", "◯"]].map(([k, ic]) => el("button", { type: "button", class: "chipbtn" + (shape === k ? " on" : ""), title: t("p_shape_" + k), "aria-label": t("p_shape_" + k), onclick: () => { shape = k; drawSub(); } }, ic))));
+      if (drawing) {
+        parts.push(el("span", { class: "grp" }, ...PEN_COLORS.map(c => el("button", { type: "button", class: "swatch" + (c === color ? " on" : ""), style: `background:${c}`, "aria-label": c, onclick: () => { color = c; drawSub(); } }))));
+        parts.push(el("span", { class: "grp" }, ...[1, 2, 3].map(z => el("button", { type: "button", class: "chipbtn size" + (size === z ? " on" : ""), title: t("p_size") + " " + num(z), "aria-label": t("p_size") + " " + num(z), onclick: () => { size = z; drawSub(); } }, el("i", { style: `width:${z * 6 + 2}px;height:${z * 6 + 2}px` })))));
+      }
+      if (tool === "text") parts.push(el("span", { class: "hint", text: t("p_text_hint") }));
+      if (tool === "eraser") parts.push(el("span", { class: "hint", text: t("p_eraser_hint") }));
+      parts.push(el("span", { class: "grp" }, el("button", { type: "button", class: "chipbtn wide", onclick: undo }, "↶ " + t("p_undo")), el("button", { type: "button", class: "chipbtn wide", onclick: clearAll }, "🧹 " + t("p_clear"))));
+      sub.replaceChildren(...parts);
+    }
+
+    /* ---------- الشريط الرئيسي ---------- */
     function drawBar() {
       const s = slides[i];
       const isQ = QTYPES.includes(s.type) && s.type !== "cloud";
       const st = stateOf(s);
-      const b = (label, fn, on, title) => el("button", { class: "pbtn" + (on ? " on" : ""), type: "button", title: title || null, onclick: fn }, label);
-      const prevArrow = settings.uiLang === "ar" ? "→" : "←", nextArrow = settings.uiLang === "ar" ? "←" : "→";
+      const b = (ic, label, fn, on, key) => el("button", { class: "pbtn" + (on ? " on" : ""), type: "button", title: label + (key ? "  (" + key + ")" : ""), "aria-label": label, "aria-pressed": on ? "true" : null, onclick: fn }, el("span", { class: "ic", text: ic }), el("span", { class: "lb", text: label }));
+      const rtl = settings.uiLang === "ar";
+      const sep = () => el("span", { class: "sep" });
       bar.replaceChildren(...[
-        b(prevArrow + " " + t("p_prev"), () => go(-1)),
-        el("span", { class: "pos", text: num(i + 1) + " / " + num(slides.length) }),
-        b(t("p_next") + " " + nextArrow, () => go(1)),
-        el("span", { class: "sp" }),
-        isQ ? b(st.revealed ? "🙈 " + t("p_hide") : "💡 " + t("p_reveal"), () => { st.revealed = !st.revealed; draw(); }, st.revealed) : null,
-        (s.type === "mcq" || s.type === "tf") ? b("↺ " + t("p_reset"), () => { st.tally = []; draw(); }, false, t("p_tally_help")) : null,
-        s.type === "point" && st.pins.length ? b("↺ " + t("p_reset"), () => { st.pins = []; draw(); }) : null,
-        b("✏️ " + t("p_pen"), () => { penOn = !penOn; root.classList.toggle("pen", penOn); drawBar(); }, penOn),
-        penOn ? el("span", { class: "pens" }, ...["#e5484d", "#3e63dd", "#30a46c", "#f5b841", "#ffffff", "#16233f"].map(c => el("button", { type: "button", class: c === penColor ? "on" : null, style: `background:${c}`, "aria-label": c, onclick: () => { penColor = c; drawBar(); } }))) : null,
-        penOn ? b("🧽 " + t("p_clear"), () => { ctx.clearRect(0, 0, 1600, 900); inks.delete(s.id); }) : null,
-        b("⏱ " + t("p_timer"), toggleTimer, !!viewport.querySelector(".timer-pop")),
-        b("🎲 " + t("p_names"), namePicker),
-        b("🏆 " + t("p_teams"), toggleTeams, !!viewport.querySelector(".panel")),
-        b("⛶", () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen?.(); }, false, t("p_fullscreen")),
-        b("✕ " + t("p_exit"), exit)
-      ].filter(Boolean));
+        el("span", { class: "grp nav" },
+          b(rtl ? "→" : "←", t("p_prev"), () => go(-1)),
+          el("button", { class: "pos", type: "button", title: t("p_overview") + " (G)", onclick: overview }, num(i + 1) + " / " + num(slides.length)),
+          b(rtl ? "←" : "→", t("p_next"), () => go(1))),
+        sep(),
+        el("span", { class: "grp" },
+          b("👆", t("p_tool_none"), () => setTool("none"), tool === "none"),
+          b("✏️", t("p_pen"), () => setTool("pen"), tool === "pen", "P"),
+          b("🖍", t("p_hl"), () => setTool("hl"), tool === "hl", "H"),
+          b("⌨️", t("p_text"), () => setTool("text"), tool === "text", "T"),
+          b("📐", t("p_shapes"), () => setTool("shape"), tool === "shape", "A"),
+          b("🧽", t("p_eraser"), () => setTool("eraser"), tool === "eraser", "E"),
+          b("🔴", t("p_laser"), () => setTool("laser"), tool === "laser", "L")),
+        sep(),
+        el("span", { class: "grp" },
+          isQ ? b(st.revealed ? "🙈" : "💡", st.revealed ? t("p_hide") : t("p_reveal"), () => { st.revealed = !st.revealed; draw(); }, st.revealed) : null,
+          (s.type === "mcq" || s.type === "tf") ? b("↺", t("p_reset"), () => { st.tally = []; draw(); }) : null,
+          s.type === "point" && st.pins.length ? b("↺", t("p_reset"), () => { st.pins = []; draw(); }) : null,
+          b("⬜", t("p_board"), boardMenu, false, "N"),
+          b("⏱", t("p_timer"), toggleTimer, !!viewport.querySelector(".timer-pop")),
+          b("🔔", t("p_bell"), bell, false, "K"),
+          b("🎲", t("p_names"), namePicker, false, "R"),
+          b("⭐", t("p_stars"), toggleStars, !!viewport.querySelector(".panel.stars")),
+          b("👥", t("p_groups"), groupMaker),
+          b("🏆", t("p_teams"), toggleTeams, !!viewport.querySelector(".panel.teams"))),
+        sep(),
+        el("span", { class: "grp view" },
+          b("🔦", t("p_spot"), toggleSpot, !!viewport.querySelector(".spot"), "S"),
+          b("🎭", t("p_curtain"), toggleCurtain, !curtain.hidden, "C"),
+          b("⬛", t("p_blank"), () => blankScreen("#000"), false, "B"),
+          b("⛶", t("p_fullscreen"), () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen?.(); }, !!document.fullscreenElement, "F"),
+          b("⌨", t("p_keys"), shortcuts, false, "?"),
+          b("✕", t("p_exit"), exit))
+      ]);
     }
-    function go(step) {
-      const j = i + step; if (j < 0 || j >= slides.length) return;
-      saveInk(); i = j; draw();
-    }
+    function go(step) { const j = i + step; if (j < 0 || j >= slides.length) return; i = j; if (!curtain.hidden) curtain.style.height = "100%"; draw(); }
     function exit() {
       if (document.fullscreenElement) document.exitFullscreen();
       document.removeEventListener("keydown", onKey);
@@ -878,48 +1078,120 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
       sel = Math.min(i, lesson.slides.length - 1);
       location.hash = "#/edit/" + lesson.id;
     }
+
+    /* ---------- السبورة البيضاء ---------- */
+    function boardMenu() {
+      const body = el("div", { class: "board-pick" }, ...["white", "grid", "lines", "dark"].map(k => el("button", { type: "button", class: "board-opt b-" + k, onclick: () => { close(); addBoard(k); } }, el("span", { class: "sw" }), t("p_board_" + k))));
+      const close = modal("⬜ " + t("p_board"), el("div", {}, el("p", { class: "help", text: t("p_board_help") }), body), [{ label: t("back") }]);
+    }
+    function addBoard(bg) { slides.splice(i + 1, 0, { id: "board-" + DB.uid(), type: "board", bg }); go(1); setTool("pen"); }
+
+    /* ---------- الجرس ---------- */
+    function bell() {
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        [[0, 1046.5], [0.28, 784]].forEach(([d, f]) => [1, 2.76, 5.4].forEach((m, k) => {
+          const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f * m; o.connect(g); g.connect(ac.destination);
+          const v = [0.32, 0.12, 0.05][k], t0 = ac.currentTime + d; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6); o.start(t0); o.stop(t0 + 1.7);
+        }));
+      } catch { /* */ }
+      const ring = el("div", { class: "bell-flash", text: "🔔" }); viewport.append(ring); setTimeout(() => ring.remove(), 1300);
+    }
+
+    /* ---------- التركيز والستارة والشاشة السوداء ---------- */
+    function toggleSpot() {
+      const old = viewport.querySelector(".spot");
+      if (old) { old.remove(); drawBar(); return; }
+      let r = 150, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2;
+      const spot = el("div", { class: "spot", title: t("p_spot_help") });
+      const paint = () => { spot.style.background = `radial-gradient(circle ${r}px at ${x}px ${y}px, transparent 0, transparent ${r - 2}px, rgba(4,8,18,.88) ${r}px)`; };
+      spot.addEventListener("pointermove", e => { const b0 = viewport.getBoundingClientRect(); x = e.clientX - b0.left; y = e.clientY - b0.top; paint(); });
+      spot.addEventListener("wheel", e => { e.preventDefault(); r = Math.max(60, Math.min(500, r - e.deltaY * 0.4)); paint(); }, { passive: false });
+      spot.addEventListener("dblclick", () => { spot.remove(); drawBar(); });
+      paint(); viewport.append(spot); drawBar();
+    }
+    function toggleCurtain() {
+      curtain.hidden = !curtain.hidden; curtain.style.height = "100%"; drawBar();
+    }
+    curtain.querySelector(".curtain-handle").addEventListener("pointerdown", e => {
+      e.preventDefault(); const h = e.currentTarget; h.setPointerCapture(e.pointerId);
+      const top = holder.getBoundingClientRect().top, H = holder.clientHeight;
+      const mv = ev => { curtain.style.height = Math.max(0, Math.min(100, (ev.clientY - top) / H * 100)) + "%"; };
+      const up = () => { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); };
+      h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up);
+    });
+    function blankScreen(bg) {
+      const cover = el("div", { class: "blank-screen", style: `background:${bg}`, tabindex: "0" }, el("span", { text: t("p_blank_back") }));
+      const close = () => { cover.remove(); document.removeEventListener("keydown", k, true); root.focus(); };
+      const k = e => { e.stopPropagation(); e.preventDefault(); close(); };
+      cover.addEventListener("click", close); document.addEventListener("keydown", k, true);
+      root.append(cover);
+    }
+
+    /* ---------- نظرة عامة على الشرائح ---------- */
+    function overview() {
+      const grid = el("div", { class: "ov-grid" });
+      const close = modal("▦ " + t("p_overview"), grid, [{ label: t("back") }]);
+      slides.forEach((s, k) => {
+        const mini = el("div", { class: "mini" });
+        const card = el("button", { type: "button", class: "ov-card" + (k === i ? " on" : ""), onclick: () => { close(); i = k; draw(); } }, mini, el("span", { text: num(k + 1) + " • " + t("t_" + s.type) }));
+        grid.append(card);
+        requestAnimationFrame(() => mountStage(mini, renderSlide(s, lesson, { mode: "thumb" })));
+      });
+      grid.closest(".modal").classList.add("wide");
+    }
+    function shortcuts() {
+      const rows = [["→ ←", "p_k_nav"], ["Space", "p_next"], ["P", "p_pen"], ["H", "p_hl"], ["T", "p_text"], ["A", "p_shapes"], ["E", "p_eraser"], ["L", "p_laser"], ["Esc", "p_tool_none"], ["Ctrl+Z", "p_undo"], ["N", "p_board"], ["K", "p_bell"], ["R", "p_names"], ["S", "p_spot"], ["C", "p_curtain"], ["B / W", "p_blank"], ["G", "p_overview"], ["F", "p_fullscreen"]];
+      modal("⌨ " + t("p_keys"), el("div", { class: "keys" }, ...rows.map(([k, l]) => el("div", {}, el("kbd", { text: k }), el("span", { text: t(l) })))), [{ label: "OK", cls: "primary" }]);
+    }
+
     function onKey(e) {
-      if (e.target.closest?.("input,textarea")) return;
+      if (e.target.closest?.("input,textarea,select,[contenteditable=true]")) return;
+      if ($(".modal-bg")) return;
       const rtl = settings.uiLang === "ar";
+      /* الاختصارات حسب موضع المفتاح، فتعمل مع لوحة المفاتيح العربية والإنجليزية */
+      const c = e.code || "";
       if (e.key === "ArrowLeft") go(rtl ? 1 : -1);
       else if (e.key === "ArrowRight") go(rtl ? -1 : 1);
       else if (e.key === " " || e.key === "PageDown") { e.preventDefault(); go(1); }
       else if (e.key === "PageUp") go(-1);
-      else if (e.key === "Escape" && !document.fullscreenElement && !$(".modal-bg")) exit();
-      else if (e.key.toLowerCase() === "p") { penOn = !penOn; root.classList.toggle("pen", penOn); drawBar(); }
+      else if (e.key === "Escape") { if (tool !== "none") setTool("none"); else if (viewport.querySelector(".spot")) toggleSpot(); else if (!document.fullscreenElement) exit(); }
+      else if ((e.ctrlKey || e.metaKey) && c === "KeyZ") { e.preventDefault(); undo(); }
+      else if (e.ctrlKey || e.metaKey || e.altKey) return;
+      else if (c === "Slash" || e.key === "?" || e.key === "؟") shortcuts();
+      else {
+        const map = { KeyP: () => setTool("pen"), KeyH: () => setTool("hl"), KeyT: () => setTool("text"), KeyA: () => setTool("shape"), KeyE: () => setTool("eraser"), KeyL: () => setTool("laser"), KeyN: boardMenu, KeyK: bell, KeyR: namePicker, KeyS: toggleSpot, KeyC: toggleCurtain, KeyG: overview, KeyB: () => blankScreen("#000"), KeyW: () => blankScreen("#fff"), KeyF: () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen?.(); } };
+        if (map[c]) { e.preventDefault(); map[c](); }
+      }
     }
     document.addEventListener("keydown", onKey);
 
-    /* المؤقت */
+    /* ---------- المؤقت ---------- */
     let timerInt = null;
-    function beep() {
-      try {
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        [0, 0.35, 0.7].forEach(d => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.25, ac.currentTime + d); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d + 0.3); o.start(ac.currentTime + d); o.stop(ac.currentTime + d + 0.3); });
-      } catch { /* */ }
-    }
     function toggleTimer() {
       const old = viewport.querySelector(".timer-pop");
       if (old) { old.remove(); clearInterval(timerInt); drawBar(); return; }
-      let left = settings.timer, running = false;
+      let left = settings.timer, running = false, total = left;
       const big = el("div", { class: "big", text: fmtTime(left) });
-      const pop = el("div", { class: "timer-pop" }, big);
-      const tick = () => { left--; big.textContent = fmtTime(left); if (left <= 0) { clearInterval(timerInt); running = false; pop.classList.add("done"); big.textContent = t("p_time_up"); beep(); controls(); } };
+      const ring = el("div", { class: "ring" }, big);
+      const pop = el("div", { class: "timer-pop" }, ring);
+      const paint = () => { big.textContent = left > 0 ? fmtTime(left) : t("p_time_up"); ring.style.setProperty("--p", total ? (left / total * 100) + "%" : "0%"); pop.classList.toggle("warn", left > 0 && left <= 10); };
+      const tick = () => { left--; paint(); if (left <= 0) { clearInterval(timerInt); running = false; pop.classList.add("done"); bell(); controls(); } };
       const controls = () => {
         pop.querySelector(".row")?.remove();
         const row = el("div", { class: "row" });
-        [30, 60, 120, 300].forEach(sec => row.append(el("button", { class: "btn sm", type: "button", text: sec < 60 ? t("p_secs", { n: num(sec) }) : num(sec / 60) + (settings.uiLang === "ar" ? " د" : "m"), onclick: () => { clearInterval(timerInt); running = false; left = sec; pop.classList.remove("done"); big.textContent = fmtTime(left); controls(); } })));
+        [30, 60, 120, 300].forEach(sec => row.append(el("button", { class: "btn sm", type: "button", text: sec < 60 ? t("p_secs", { n: num(sec) }) : num(sec / 60) + (settings.uiLang === "ar" ? " د" : "m"), onclick: () => { clearInterval(timerInt); running = false; left = total = sec; pop.classList.remove("done"); paint(); controls(); } })));
         row.append(el("button", { class: "btn sm primary", type: "button", text: running ? "⏸" : "▶", onclick: () => { if (left <= 0) return; running = !running; clearInterval(timerInt); if (running) timerInt = setInterval(tick, 1000); controls(); } }));
         pop.append(row);
       };
-      controls();
+      paint(); controls();
       viewport.append(pop); drawBar();
     }
     /* الفرق */
     function toggleTeams() {
-      const old = viewport.querySelector(".panel");
+      const old = viewport.querySelector(".panel.teams");
       if (old) { old.remove(); drawBar(); return; }
-      const panel = el("div", { class: "panel" });
+      const panel = el("div", { class: "panel teams" });
       const render = () => {
         panel.replaceChildren(el("h3", {}, "🏆 " + t("p_teams"), el("button", { class: "btn sm icon", type: "button", "aria-label": t("p_exit"), text: "×", onclick: toggleTeams })));
         teams.forEach((tm, k) => {
@@ -938,30 +1210,84 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
       };
       render(); viewport.append(panel); drawBar();
     }
-    /* طالب عشوائي */
+
+    /* ---------- النجوم ولوحة المتصدرين ---------- */
+    const SKEY_STARS = "sabbora.stars";
+    const starsAll = () => readJSON(SKEY_STARS, {});
+    const classKey = () => settings.activeClass || "default";
+    function addStar(name, d = 1) { const all = starsAll(); const m = all[classKey()] ||= {}; m[name] = Math.max(0, (m[name] || 0) + d); try { localStorage.setItem(SKEY_STARS, JSON.stringify(all)); } catch { /* */ } }
+    function toggleStars() {
+      const old = viewport.querySelector(".panel.stars");
+      if (old) { old.remove(); drawBar(); return; }
+      const panel = el("div", { class: "panel stars" });
+      const render = () => {
+        const m = starsAll()[classKey()] || {};
+        const names = activeNames().length ? activeNames() : Object.keys(m);
+        const list = names.map(n => [n, m[n] || 0]).sort((a, b) => b[1] - a[1]);
+        panel.replaceChildren(el("h3", {}, "⭐ " + t("p_stars"), el("button", { class: "btn sm icon", type: "button", "aria-label": t("p_exit"), text: "×", onclick: toggleStars })));
+        if (!list.length) panel.append(el("p", { class: "help", text: t("p_no_names") }));
+        list.slice(0, 40).forEach(([n, c], k) => panel.append(el("div", { class: "star-row" + (k < 3 && c ? " top" : "") },
+          el("span", { class: "rank", text: k < 3 && c ? ["🥇", "🥈", "🥉"][k] : num(k + 1) }), el("span", { class: "nm", text: n, dir: "auto" }),
+          el("button", { class: "btn sm icon", type: "button", "aria-label": "-1", text: "−", onclick: () => { addStar(n, -1); render(); } }),
+          el("span", { class: "score", text: "⭐ " + num(c) }),
+          el("button", { class: "btn sm primary icon", type: "button", "aria-label": t("p_award"), text: "+", onclick: () => { addStar(n); render(); } }))));
+      };
+      render(); viewport.append(panel); drawBar();
+    }
+
+    /* ---------- مجموعات عشوائية ---------- */
+    function groupMaker() {
+      const names = activeNames();
+      const sizeSel = el("select", { "aria-label": t("p_group_size") }, ...[2, 3, 4, 5, 6].map(n => el("option", { value: n, selected: n === 4 || null, text: t("p_group_of", { n: num(n) }) })));
+      const out = el("div", { class: "groups" });
+      const make = () => {
+        const pool = (names.length ? names : Array.from({ length: 24 }, (_, k) => t("p_student_no", { n: num(k + 1) }))).slice();
+        for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
+        const n = Number(sizeSel.value), count = Math.max(1, Math.round(pool.length / n)), gs = Array.from({ length: count }, () => []);
+        pool.forEach((p, k) => gs[k % count].push(p));
+        out.replaceChildren(...gs.map((g, k) => el("div", { class: "group", style: `--c:${TEAM_COLORS[k % TEAM_COLORS.length]}` }, el("b", { text: t("p_group_n", { n: num(k + 1) }) }), el("ul", {}, g.map(x => el("li", { text: x, dir: "auto" }))))));
+      };
+      sizeSel.addEventListener("change", make);
+      const body = el("div", {}, names.length ? null : el("p", { class: "help", text: t("p_no_names") }), el("label", { class: "inline" }, t("p_group_size") + " ", sizeSel), out);
+      modal("👥 " + t("p_groups"), body, [{ label: t("p_exit") }, { label: "🔀 " + t("p_shuffle"), cls: "primary", run: () => { make(); return false; } }]);
+      body.closest(".modal").classList.add("wide");
+      make();
+    }
+
+    /* ---------- طالب عشوائي ---------- */
     const picked = new Set();
     function namePicker() {
-      const names = settings.classList.length ? settings.classList : Array.from({ length: 30 }, (_, k) => t("p_student_no", { n: num(k + 1) }));
-      const nameEl = el("div", { class: "name", text: "?" });
+      let names = [];
+      const loadNames = () => { names = activeNames(); if (!names.length) names = Array.from({ length: 30 }, (_, k) => t("p_student_no", { n: num(k + 1) })); picked.clear(); };
+      loadNames();
+      const nameEl = el("div", { class: "name", text: "?", dir: "auto" });
       const noRepeat = el("input", { type: "checkbox", id: "norep", checked: true });
-      const body = el("div", { class: "picker" }, settings.classList.length ? null : el("p", { class: "help", text: t("p_no_names") }), nameEl,
+      let chosen = null;
+      const starBtn = el("button", { class: "btn amber", type: "button", hidden: true, text: "⭐ " + t("p_give_star"), onclick: () => { if (chosen) { addStar(chosen); starBtn.textContent = "⭐ ✓"; starBtn.disabled = true; } } });
+      let classSel = null;
+      if (settings.classes.length > 1) {
+        classSel = el("select", { "aria-label": t("p_class"), style: "max-width:16rem;margin:0 auto .6rem;display:block" }, ...settings.classes.map(c => el("option", { value: c.id, selected: c.id === settings.activeClass || null, text: c.name + " (" + num(c.students.length) + ")" })));
+        classSel.addEventListener("change", () => { settings.activeClass = classSel.value; saveSettings(); loadNames(); nameEl.textContent = "?"; });
+      }
+      const body = el("div", { class: "picker" }, classSel, activeNames().length ? null : el("p", { class: "help", text: t("p_no_names") }), nameEl,
+        el("div", { style: "text-align:center;min-height:2.6rem" }, starBtn),
         el("label", { for: "norep", style: "font-weight:400;display:flex;gap:.4rem;justify-content:center;align-items:center" }, noRepeat, t("p_remove_picked")));
       const spin = () => {
         let pool = names.filter(n => !(noRepeat.checked && picked.has(n)));
         if (!pool.length) { picked.clear(); pool = names.slice(); }
-        nameEl.classList.remove("final");
+        nameEl.classList.remove("final"); starBtn.hidden = true; starBtn.disabled = false; starBtn.textContent = "⭐ " + t("p_give_star");
         let k = 0; const total = 18;
         const step = () => {
           nameEl.textContent = pool[Math.floor(Math.random() * pool.length)];
           if (++k < total) setTimeout(step, 40 + k * 9);
-          else { const choice = pool[Math.floor(Math.random() * pool.length)]; nameEl.textContent = choice; nameEl.classList.add("final"); picked.add(choice); }
+          else { chosen = pool[Math.floor(Math.random() * pool.length)]; nameEl.textContent = chosen; nameEl.classList.add("final"); picked.add(chosen); starBtn.hidden = false; }
         };
         step();
       };
       modal("🎲 " + t("p_names"), body, [{ label: t("p_exit") }, { label: t("p_spin"), cls: "primary", run: () => { spin(); return false; } }]);
       spin();
     }
-    draw();
+    draw(); drawSub();
   }
 
   /* ---------- دليل الاستخدام ---------- */
@@ -1226,21 +1552,91 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
   /* ---------- الإعدادات ---------- */
   function viewSettings() {
     const seg = el("div", { class: "seg" }, ...["ar", "en"].map(l => el("button", { type: "button", class: settings.uiLang === l ? "on" : null, text: l === "ar" ? "العربية" : "English", onclick: () => { settings.uiLang = l; saveSettings(); route(); } })));
-    const list = el("textarea", { rows: 8, dir: "auto" }); list.value = settings.classList.join("\n");
     const teams = el("input", { type: "number", min: 2, max: 6, value: settings.teams });
     const timer = el("input", { type: "number", min: 10, max: 900, step: 5, value: settings.timer });
     const save = () => {
-      settings.classList = list.value.split("\n").map(s => s.trim()).filter(Boolean);
       settings.teams = Math.min(6, Math.max(2, Number(teams.value) || 2));
       settings.timer = Math.min(900, Math.max(10, Number(timer.value) || 60));
       saveSettings(); toast(t("s_saved"));
     };
-    [list, teams, timer].forEach(c => c.addEventListener("change", save));
+    [teams, timer].forEach(c => c.addEventListener("change", save));
+
+    /* فصولي وطلابي */
+    const classBox = el("div", { class: "class-list" });
+    const drawClasses = () => {
+      if (!settings.classes.length) { classBox.replaceChildren(el("p", { class: "empty-sm", text: t("s_no_classes") })); return; }
+      classBox.replaceChildren(...settings.classes.map(c => el("div", { class: "class-row" + (c.id === settings.activeClass ? " on" : "") },
+        el("label", { class: "class-pick" }, el("input", { type: "radio", name: "active-class", checked: c.id === settings.activeClass || null, onchange: () => { settings.activeClass = c.id; saveSettings(); drawClasses(); } }),
+          el("b", { text: c.name }), el("span", { class: "help", style: "margin:0", text: studentsN(c.students.length) })),
+        c.id === settings.activeClass ? el("span", { class: "tag", text: t("s_active") }) : null,
+        el("button", { class: "btn sm", type: "button", text: t("s_edit"), onclick: () => editClass(c) }),
+        el("button", { class: "btn sm danger", type: "button", "aria-label": t("delete"), text: "×", onclick: () => modal(t("delete"), el("p", { text: t("s_del_class", { c: c.name }) }), [{ label: t("back") }, { label: t("delete"), cls: "danger", run: () => { settings.classes = settings.classes.filter(x => x !== c); if (settings.activeClass === c.id) settings.activeClass = settings.classes[0]?.id || null; saveSettings(); drawClasses(); } }]) }))));
+    };
+    const editClass = c => {
+      const nameIn = el("input", { value: c ? c.name : "", maxlength: 40 });
+      const area = el("textarea", { rows: 10, dir: "auto" }); area.value = c ? c.students.map(s => s.name).join("\n") : "";
+      modal(c ? c.name : t("s_add_manual").replace("+ ", ""), el("div", {}, el("label", { style: "margin-top:0", text: t("s_class_name") }), nameIn, el("label", { text: t("s_names_lines") }), area), [
+        { label: t("back") },
+        { label: t("save"), cls: "primary", run: () => {
+          const nm = nameIn.value.trim() || (settings.uiLang === "en" ? "My class" : "فصلي");
+          const students = area.value.split("\n").map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean).map(n => ({ name: n, sid: c?.students.find(s => s.name === n)?.sid || "" }));
+          if (c) { c.name = nm; c.students = students; }
+          else { const id = "c" + Date.now().toString(36); settings.classes.push({ id, name: nm, grade: "", section: "", students }); settings.activeClass = settings.activeClass || id; }
+          saveSettings(); drawClasses(); toast(t("s_saved"));
+        } }]);
+    };
+    const downloadTpl = () => { const f = Roster.buildTemplate(settings.uiLang, settings.classes); download(f.name, f.blob); };
+    const uploadTpl = async () => {
+      const [file] = await pickFiles(".xlsx,.csv,.xls,text/csv");
+      if (!file) return;
+      let rows;
+      try { rows = await Roster.parseFile(file, settings.uiLang); }
+      catch (e) { toast(e.message === "old_xls" ? t("s_old_xls") : t("s_bad_file")); return; }
+      if (!rows.length) { toast(t("s_no_rows")); return; }
+      const ok = rows.filter(r => !r.errors.length), bad = rows.filter(r => r.errors.length), warn = ok.filter(r => r.warns.length);
+      const groups = [...new Set(ok.map(r => r.cls))];
+      const table = el("div", { class: "g-table check-table" }, el("table", {},
+        el("thead", {}, el("tr", {}, el("th", { text: t("s_row") }), el("th", { text: Roster.T[settings.uiLang === "en" ? "en" : "ar"].cols[1] }), el("th", { text: t("s_class") }), el("th", { text: t("s_status") }))),
+        el("tbody", {}, ...[...bad, ...warn, ...ok.filter(r => !r.warns.length)].map(r => el("tr", { class: r.errors.length ? "bad" : r.warns.length ? "warn" : null },
+          el("td", { text: num(r.row) }), el("td", { text: r.name || "—" }), el("td", { text: r.cls }),
+          el("td", { text: r.errors.length ? "✘ " + r.errors.join("، ") : r.warns.length ? "⚠ " + r.warns.join("، ") : "✓" }))))));
+      const body = el("div", {},
+        el("div", { class: "check-sum" }, el("span", { class: "tag ok", text: "✓ " + t("s_ok_rows", { n: num(ok.length) }) }),
+          bad.length ? el("span", { class: "tag bad", text: "✘ " + t("s_err_rows", { n: num(bad.length) }) }) : null,
+          warn.length ? el("span", { class: "tag warn", text: "⚠ " + t("s_warn_rows", { n: num(warn.length) }) }) : null),
+        el("p", { class: "help", text: groups.map(g => g + " (" + num(ok.filter(r => r.cls === g).length) + ")").join(" · ") }),
+        table,
+        bad.length ? el("p", { class: "note-sm", text: t("s_err_skip") }) : null,
+        el("p", { class: "help", text: t("s_will_replace") }));
+      modal(t("s_check_title") + ": " + file.name, body, [
+        { label: t("back") },
+        ...(ok.length ? [{ label: t("s_import_n", { n: num(ok.length) }), cls: "primary", run: () => {
+          groups.forEach(g => {
+            const list = ok.filter(r => r.cls === g);
+            const students = list.map(r => ({ name: r.name, sid: r.sid }));
+            const gi = Roster.gIdx(list[0].grade), si = Roster.sIdx(list[0].section);
+            let c = gi >= 0 || si >= 0 ? settings.classes.find(x => Roster.gIdx(x.grade) === gi && Roster.sIdx(x.section) === si) : null;
+            c = c || settings.classes.find(x => x.name === g);
+            if (c) c.students = students;
+            else { c = { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: g, grade: list[0].grade, section: list[0].section, students }; settings.classes.push(c); }
+          });
+          if (!settings.classes.some(x => x.id === settings.activeClass)) settings.activeClass = settings.classes[0]?.id || null;
+          saveSettings(); drawClasses(); toast(t("s_imported", { n: studentsN(ok.length), c: classesN(groups.length) }));
+        } }] : [])]);
+    };
+    drawClasses();
+    const steps = el("ol", { class: "tpl-steps" }, el("li", { text: t("s_step1") }), el("li", { text: t("s_step2") }), el("li", { text: t("s_step3") }));
     const main = el("main", { class: "wrap settings" },
       el("h2", { text: t("s_title"), style: "font-size:1.6rem;margin-bottom:1rem" }),
       el("div", { class: "card" }, el("span", { class: "lbl", style: "margin-top:0", text: t("s_ui_lang") }), seg),
-      el("div", { class: "card" }, el("label", { style: "margin-top:0", text: t("s_class_list") }), list, el("p", { class: "help", text: t("s_class_help") }),
-        el("div", { class: "row2" }, el("div", {}, el("label", { text: t("s_teams") }), teams), el("div", {}, el("label", { text: t("s_timer") }), timer))),
+      el("div", { class: "card" }, el("h3", { text: "👩‍🎓 " + t("s_classes"), style: "margin-bottom:.3rem" }), el("p", { class: "help", style: "font-size:.92rem", text: t("s_classes_help") }), steps,
+        el("div", { class: "tpl-actions" },
+          el("button", { class: "btn primary lg", type: "button", text: "⬇ " + t("s_dl_tpl"), onclick: downloadTpl }),
+          el("button", { class: "btn amber lg", type: "button", text: "⬆ " + t("s_up_tpl"), onclick: uploadTpl })),
+        settings.classes.length ? el("p", { class: "help", text: t("s_tpl_has") }) : null,
+        classBox,
+        el("button", { class: "btn sm", type: "button", style: "margin-top:.7rem", text: t("s_add_manual"), onclick: () => editClass(null) })),
+      el("div", { class: "card" }, el("div", { class: "row2" }, el("div", {}, el("label", { style: "margin-top:0", text: t("s_teams") }), teams), el("div", {}, el("label", { style: "margin-top:0", text: t("s_timer") }), timer))),
       el("div", { class: "card" }, el("h3", { text: t("s_data"), style: "margin-bottom:.4rem" }), el("p", { class: "help", text: t("s_data_help") }),
         el("button", { class: "btn danger", type: "button", style: "margin-top:.8rem", text: t("s_clear"), onclick: () => modal(t("s_clear"), el("p", { text: t("s_confirm_clear") }), [{ label: t("back") }, { label: t("delete"), cls: "danger", run: async () => { await DB.clearAll(); route(); } }]) })));
     shell("settings", main);

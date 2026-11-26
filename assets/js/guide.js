@@ -31,11 +31,11 @@ window.GUIDE = {
         "عند الانتهاء اضغط «خروج». كل شيء يُحفظ تلقائيًا."
       ] }
     ] },
-    { id: "build", title: "خمس طرق لبناء درس", blocks: [
+    { id: "build", title: "طرق بناء الدرس", blocks: [
       { table: { head: ["الطريقة", "متى تستخدمها", "من أين"], rows: [
         ["نموذج جاهز", "تريد أن تبدأ فورًا أو تتعلم البرنامج", "مكتبة النماذج"],
         ["الذكاء الاصطناعي", "عندك نص الدرس أو PDF أو صور الكتاب", "«درس بالذكاء الاصطناعي»"],
-        ["ملف PDF أو صور", "عندك عرض أو صفحات جاهزة تريد عرضها", "المحرر ← إضافة شريحة ← استيراد"],
+        ["ملف جاهز: Word أو PowerPoint أو PDF أو Excel أو صور أو فيديو", "عندك مادتك الجاهزة. كل عنوان في Word وكل شريحة في PowerPoint تصبح شريحة، وبنك أسئلة Excel يصبح أسئلة", "«درس من ملف جاهز» في الرئيسية، أو داخل الدرس: إضافة شريحة ← استيراد ملف"],
         ["من الصفر", "تريد بناء درسك بنفسك", "«درس جديد»"],
         ["من «دليل المعلم»", "جهّزت أسئلة في دليل المعلم", "المحرر ← إضافة شريحة ← أسئلة من «دليل المعلم»"]
       ] } }
@@ -70,13 +70,22 @@ window.GUIDE = {
         ["كشف الإجابة", "يُظهر الإجابة الصحيحة، ويخفيها بضغطة ثانية"],
         ["عدّ البطاقات", "اضغط على الخيار مرة لكل بطاقة مرفوعة بلونه؛ زر الفأرة الأيمن ينقص العدد"],
         ["تصفير العدّ", "يمسح العدد لإعادة السؤال"],
-        ["قلم", "تكتب وترسم على الشريحة بستة ألوان، و«مسح الرسم» يمحوه"],
-        ["مؤقت", "عدّ تنازلي بصوت تنبيه في النهاية"],
-        ["طالب عشوائي", "يختار اسمًا من قائمة الأسماء في الإعدادات، أو رقم طالب"],
+        ["قلم وتظليل وأشكال", "ارسم بثمانية ألوان وثلاثة أحجام، وظلّل الكلمات، وارسم خطًا أو سهمًا أو مستطيلًا أو دائرة"],
+        ["كتابة بلوحة المفاتيح", "اضغط على الشريحة واكتب نصًا، وحرّكه من ⠿. يعمل بالعربية والإنجليزية"],
+        ["ممحاة وتراجع", "اضغط على أي خط أو نص لمسحه، و«تراجع» (Ctrl+Z) يلغي آخر خطوة"],
+        ["ليزر", "نقطة حمراء تتبع المؤشر لتشير إلى ما تشرحه"],
+        ["سبورة", "صفحة بيضاء أو مربعات أو أسطر أو سبورة خضراء بعد الشريحة الحالية للشرح والحل"],
+        ["مؤقت", "عدّ تنازلي بحلقة ملونة، وجرس في النهاية"],
+        ["جرس", "صوت جرس لطيف لجذب انتباه الفصل"],
+        ["النجوم", "امنح الطالب نجمة بعد اختياره عشوائيًا، ولوحة متصدرين لكل فصل"],
+        ["مجموعات", "يوزّع طلاب الفصل على مجموعات عشوائية بالعدد الذي تختاره"],
+        ["تركيز وستارة وشاشة سوداء", "سلّط الضوء على جزء من الشريحة، أو اكشفها تدريجيًا، أو أخفِ الشاشة مؤقتًا"],
+        ["كل الشرائح", "اضغط رقم الشريحة لترى كل الشرائح وتنتقل إلى أي منها"],
+        ["طالب عشوائي", "يختار اسمًا من الفصل الحالي. أضف طلابك من الإعدادات ← فصولي وطلابي: نزّل نموذج Excel، وعبّئه، وارفعه"],
         ["الفرق", "لوحة نقاط حتى ستة فرق، تُحفظ لكل درس"],
         ["ملء الشاشة / خروج", "للعرض على جهاز العرض، والخروج يعيدك إلى المحرر"]
       ] } },
-      { tip: "اختصارات: الأسهم أو المسافة للتنقل، وحرف P للقلم، وEsc للخروج." }
+      { tip: "اختصارات تعمل بلوحة المفاتيح العربية والإنجليزية: P قلم، H تظليل، T كتابة، A أشكال، E ممحاة، L ليزر، N سبورة، K جرس، R طالب عشوائي، S تركيز، C ستارة، B شاشة سوداء، G كل الشرائح، Esc إنهاء الأداة. اضغط ? لعرضها." }
     ] },
     { id: "cards", title: "البطاقات الملونة", blocks: [
       { ol: [
@@ -136,11 +145,11 @@ window.GUIDE = {
         "When you finish, press “Exit”. Everything is saved automatically."
       ] }
     ] },
-    { id: "build", title: "Five ways to build a lesson", blocks: [
+    { id: "build", title: "Ways to build a lesson", blocks: [
       { table: { head: ["Way", "When to use it", "Where"], rows: [
         ["Ready template", "You want to start now or learn the app", "Template library"],
         ["AI", "You have the lesson text, a PDF or textbook photos", "“AI lesson”"],
-        ["PDF or images", "You have slides or pages ready to show", "Editor → Add slide → Import"],
+        ["A ready file: Word, PowerPoint, PDF, Excel, images or video", "You have your own material. Each Word heading and each PowerPoint slide becomes a slide; an Excel question bank becomes questions", "“Lesson from a file” on the home page, or inside a lesson: Add slide → Import a file"],
         ["From scratch", "You want to build it yourself", "“New lesson”"],
         ["From Teacher's Guide", "You prepared questions in Teacher's Guide", "Editor → Add slide → Questions from Teacher's Guide"]
       ] } }
@@ -175,13 +184,22 @@ window.GUIDE = {
         ["Reveal answer", "Shows the correct answer; press again to hide it"],
         ["Card count", "Tap an option once per card raised in its colour; right-click lowers the count"],
         ["Reset count", "Clears the count to ask again"],
-        ["Pen", "Write and draw on the slide in six colours; “Clear drawing” erases it"],
-        ["Timer", "A countdown with an alert sound at the end"],
-        ["Random student", "Picks a name from the class list in Settings, or a student number"],
+        ["Pen, highlighter and shapes", "Draw in eight colours and three sizes, highlight words, and draw a line, arrow, rectangle or circle"],
+        ["Typing", "Click on the slide and type text with the keyboard; move it with ⠿. Works in Arabic and English"],
+        ["Eraser and undo", "Click any line or text to erase it; “Undo” (Ctrl+Z) reverses the last step"],
+        ["Laser", "A red dot that follows the pointer"],
+        ["Board", "A white, grid, lined or chalkboard page after the current slide for explaining and solving"],
+        ["Timer", "A countdown with a coloured ring and a bell at the end"],
+        ["Bell", "A gentle bell to get the class's attention"],
+        ["Stars", "Give a star after a random pick, with a leaderboard per class"],
+        ["Groups", "Splits the class into random groups of the size you choose"],
+        ["Spotlight, curtain, black screen", "Light up part of the slide, reveal it step by step, or hide the screen for a moment"],
+        ["All slides", "Click the slide number to see every slide and jump to any of them"],
+        ["Random student", "Picks a name from the current class. Add students in Settings → My classes: download the Excel template, fill it, upload it"],
         ["Teams", "A scoreboard for up to six teams, saved per lesson"],
         ["Full screen / Exit", "For the projector; Exit takes you back to the editor"]
       ] } },
-      { tip: "Shortcuts: arrows or space to move, P for the pen, Esc to exit." }
+      { tip: "Shortcuts (work with Arabic and English keyboards): P pen, H highlighter, T type, A shapes, E eraser, L laser, N board, K bell, R random student, S spotlight, C curtain, B black screen, G all slides, Esc leaves the tool. Press ? to see them." }
     ] },
     { id: "cards", title: "Coloured cards", blocks: [
       { ol: [
