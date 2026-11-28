@@ -309,11 +309,11 @@
     const lb = settings.uiLang === "ar" ? "en" : "ar";
     const top = el("header", { class: "topbar" }, el("div", { class: "wrap topbar-in" },
       el("nav", { class: "topnav", "aria-label": "main" },
-        el("a", { href: "#/", class: active === "home" ? "on" : null, text: t("nav_home") }),
-        el("a", { href: "#/library", class: active === "library" ? "on" : null, text: t("nav_library") }),
-        el("a", { href: "#/guide", class: active === "guide" ? "on" : null, text: t("nav_guide") }),
-        el("a", { href: "#/settings", class: active === "settings" ? "on" : null, text: t("nav_settings") })),
-      el("a", { class: "brand", href: "#/" }, el("img", { src: "assets/icons/logo.svg", alt: "" }), el("span", {}, t("appName"), el("small", { text: t("tagline") }))),
+        el("a", { href: "#/", class: active === "home" ? "on" : null, "aria-current": active === "home" ? "page" : null, text: t("nav_home") }),
+        el("a", { href: "#/library", class: active === "library" ? "on" : null, "aria-current": active === "library" ? "page" : null, text: t("nav_library") }),
+        el("a", { href: "#/guide", class: active === "guide" ? "on" : null, "aria-current": active === "guide" ? "page" : null, text: t("nav_guide") }),
+        el("a", { href: "#/settings", class: active === "settings" ? "on" : null, "aria-current": active === "settings" ? "page" : null, text: t("nav_settings") })),
+      el("a", { class: "brand", href: "#/" }, el("img", { src: "assets/icons/logo.svg", alt: "" }), el("span", { class: "brand-copy" }, el("strong", { class: "brand-name", text: t("appName") }), el("small", { text: t("tagline") }))),
       el("div", { class: "top-actions" },
         el("button", { class: "btn ghost sm", id: "install-btn", type: "button", hidden: true, text: "📲 " + t("install") }),
         el("button", { class: "btn ghost sm", type: "button", lang: lb, text: "🌐 " + t("lang_switch"), onclick: () => { settings.uiLang = lb; saveSettings(); route(); } }))

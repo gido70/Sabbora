@@ -737,3 +737,89 @@ label.inline select{width:auto}
   .pbar > .present-reveal { grid-column: 1 / -1; grid-row: 2; flex-direction: row }
   .pbar.has-question .active-tools { grid-row: 3 }
 }
+
+/* Sabbora 5.2 — centered identity and direction-aware navigation */
+.topbar {
+  background: radial-gradient(ellipse at 50% 0%, #284769, var(--navy) 68%);
+  border-block-end: 1px solid #435a75;
+}
+.topbar-in {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: .75rem 1rem;
+  padding-block: .65rem;
+}
+.topbar .brand {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  align-items: center;
+  gap: .65rem;
+  padding: .2rem;
+  text-align: center;
+  border-radius: 12px;
+}
+.topbar .brand img {
+  width: var(--brand-icon, 64px);
+  height: var(--brand-icon, 64px);
+  border: 1px solid #d7b56c;
+  border-radius: 18px;
+  box-shadow: 0 3px 0 #0c1629, 0 6px 16px rgb(5 13 27 / 26%);
+}
+.brand-copy { display: grid; gap: .15rem }
+.brand-name { font-size: clamp(2rem, 3.1vw, 3rem); line-height: 1.05 }
+.topbar .brand small { display: block; font-size: .77rem; color: #e0e9f6; line-height: 1.45 }
+.topbar .topnav { grid-column: 1; grid-row: 1; justify-self: start; gap: .45rem }
+.topbar .top-actions { grid-column: 3; grid-row: 1; justify-self: end }
+
+.topbar .topnav a, .mobile-nav > a, .mobile-more > summary {
+  --nav-accent: #e7bc67;
+  --nav-shadow: #0e192d;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: .32rem .65rem;
+  border: 1px solid var(--nav-accent);
+  border-block-end-width: 2px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #304b69, #203650);
+  color: #f6f9ff;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%), 0 2px 0 var(--nav-shadow);
+}
+.topbar .topnav a:nth-child(2), .mobile-nav > a:nth-child(2) { --nav-accent: #8ecde0 }
+.topbar .topnav a:nth-child(3) { --nav-accent: #a4d8b7 }
+.topbar .topnav a:nth-child(4), .mobile-more > summary { --nav-accent: #baa9e3 }
+.topbar .topnav a:hover, .topbar .topnav a.on {
+  border-color: var(--nav-accent);
+  background: #365676;
+  color: #fff;
+}
+.topbar .topnav a.on { box-shadow: inset 0 -2px 0 var(--nav-accent), 0 2px 0 var(--nav-shadow) }
+.topbar .topnav a:active, .mobile-nav a:active, .mobile-more > summary:active { transform: translateY(1px) }
+
+@media (min-width: 1101px) {
+  #app:has(> .editor) { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh }
+  .editor { height: auto; min-height: 0 }
+}
+@media (max-width: 1230px) {
+  .topbar .topnav { grid-column: 1 / -1; grid-row: 2 }
+}
+@media (max-width: 860px) {
+  .topbar-in { --brand-icon: 53px; gap: .35rem; padding-block: .55rem }
+  .topbar .brand { gap: .45rem }
+  .brand-name { font-size: clamp(1.75rem, 6vw, 2.35rem) }
+  .topbar .brand small { font-size: .7rem }
+  .topbar .top-actions { grid-column: 1 / -1; grid-row: 2; justify-self: end }
+  .topbar .top-actions:not(:has(#install-btn:not([hidden]))) { display: none }
+  .mobile-nav { gap: .3rem; }
+  .mobile-nav > a, .mobile-more > summary {
+    --nav-shadow: #dce4ef;
+    padding-inline: .25rem;
+    background: linear-gradient(180deg, #fff, #f2f6fc);
+    color: var(--navy);
+  }
+  .mobile-nav [aria-current="page"], .mobile-more[open] > summary {
+    background: #e9f1fb;
+    box-shadow: inset 0 -2px 0 var(--nav-accent), 0 2px 0 var(--nav-shadow);
+  }
+}
