@@ -2,6 +2,9 @@
 /* نصوص الواجهة باللغتين. Interface strings in both languages. */
 window.I18N = {
   ar: {
+    ai_suggestions: "الاقتراحات",
+    ai_type_or_choose: "اكتب أو اختر من القائمة",
+    ai_count_range: "أدخل عددًا صحيحًا من ١ إلى {n}",
     ui_more: "المزيد",
     ui_blank: "درس فارغ",
     ui_continue: "متابعة آخر درس",
@@ -289,6 +292,9 @@ window.I18N = {
   },
 
   en: {
+    ai_suggestions: "Suggestions",
+    ai_type_or_choose: "Type or choose from the list",
+    ai_count_range: "Enter a whole number from 1 to {n}",
     ui_more: "More",
     ui_blank: "Blank lesson",
     ui_continue: "Resume last lesson",

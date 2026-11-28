@@ -823,3 +823,27 @@ label.inline select{width:auto}
     box-shadow: inset 0 -2px 0 var(--nav-accent), 0 2px 0 var(--nav-shadow);
   }
 }
+
+/* Editable lesson fields with expandable suggestions */
+.ai-choice-control { display: flex; position: relative; min-width: 0 }
+.ai-choice-control input { flex: 1; min-width: 0; padding-inline-end: 3.2rem }
+.ai-choice-control input[aria-invalid="true"] { border-color: var(--bad) }
+.ai-choice-menu > summary {
+  position: absolute; inset-block: 0; inset-inline-end: 0;
+  display: grid; place-items: center; min-width: 44px; min-height: 44px;
+  font-size: 1.35rem; cursor: pointer; list-style: none; color: var(--board);
+}
+.ai-choice-menu > summary::-webkit-details-marker { display: none }
+.ai-choice-menu[open] > summary { background: var(--soft); border-radius: 10px }
+.ai-choice-list {
+  position: absolute; z-index: 12; inset-inline-end: 0; top: 100%;
+  width: 100%; max-height: min(19rem, 42dvh); overflow: auto;
+  overscroll-behavior: contain; padding: .3rem;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.ai-choice-list button {
+  display: block; width: 100%; min-height: 44px; padding: .4rem .7rem;
+  border: 0; border-radius: 7px; background: #fff; cursor: pointer; text-align: start;
+}
+.ai-choice-list button:hover, .ai-choice-list button:focus-visible { background: var(--soft) }
+.ai-step .row2 > div { min-width: 0 }

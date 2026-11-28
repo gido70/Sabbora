@@ -1560,12 +1560,12 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
   }
   function aiBuild(data, o) {
     const lang = o.lang;
-    const title = String(data.title || o.title || t("untitled", null, lang)).trim();
+    const title = o.title.trim() || String(data.title || "").trim() || t("untitled", null, lang);
     const lesson = { id: DB.uid(), title, subject: o.subject, grade: o.grade, lang, created: Date.now(), updated: Date.now() };
     const content = (data.slides || []).filter(x => x && (x.title || x.points)).map(x => Object.assign(newSlide("content", lang), { title: String(x.title || ""), text: (x.points || []).map(p => "- " + p).join("\n") }));
     const qs = (data.questions || []).map(q => aiQuestion(q, lang)).filter(Boolean);
     if (!content.length && !qs.length) throw new Error("bad");
-    const slides = [Object.assign(newSlide("title", lang), { title, text: [o.subject, o.grade && (lang === "en" ? "Grade " + o.grade : "الصف " + o.grade)].filter(Boolean).join(" • ") })];
+    const slides = [Object.assign(newSlide("title", lang), { title, text: [o.subject, o.grade && (/^\d+$/.test(o.grade) ? (lang === "en" ? "Grade " : "الصف ") + o.grade : o.grade)].filter(Boolean).join(" • ") })];
     const per = content.length ? Math.ceil(qs.length / content.length) : qs.length;
     if (!content.length) slides.push(...qs);
     content.forEach((c, k) => { slides.push(c, ...qs.slice(k * per, (k + 1) * per)); });
@@ -1573,12 +1573,68 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
     lesson.slides = slides;
     return lesson;
   }
+  const AI_TOPICS = [
+    ["الجملة الاسمية: المبتدأ والخبر", "The nominal sentence: subject and predicate"],
+    ["الجملة الفعلية", "Verbal sentences"], ["علامات الترقيم", "Punctuation"],
+    ["الفكرة الرئيسة في النص", "Finding the main idea"], ["كتابة الفقرة", "Paragraph writing"],
+    ["زمن المضارع البسيط", "The simple present tense"], ["زمن الماضي البسيط", "The simple past tense"],
+    ["الكسور", "Fractions"], ["الأعداد العشرية", "Decimals"], ["النسبة والتناسب", "Ratios and proportions"],
+    ["المحيط والمساحة", "Perimeter and area"], ["الزوايا والأشكال الهندسية", "Angles and shapes"],
+    ["أجزاء النبات", "Parts of a plant"], ["دورة الماء", "The water cycle"], ["مصادر الطاقة", "Energy sources"],
+    ["حالات المادة", "States of matter"], ["السلاسل الغذائية", "Food chains"], ["النظام الشمسي", "The solar system"],
+    ["الخريطة وعناصرها", "Maps and their elements"], ["المناخ والطقس", "Weather and climate"],
+    ["المواطنة والمسؤولية", "Citizenship and responsibility"], ["السلامة الرقمية", "Digital safety"],
+    ["التفكير الخوارزمي", "Algorithmic thinking"], ["العادات الغذائية الصحية", "Healthy eating"]
+  ];
+  const AI_SUBJECTS = [...SUBJECTS,
+    ["الفيزياء", "Physics"], ["الكيمياء", "Chemistry"], ["الأحياء", "Biology"],
+    ["التاريخ", "History"], ["الجغرافيا", "Geography"], ["التربية الأخلاقية", "Moral education"],
+    ["الفنون", "Arts"], ["التربية البدنية", "Physical education"], ["المهارات الحياتية", "Life skills"]
+  ];
+  const AI_MAX_COUNT = 60;
+  function aiCount(value) {
+    const digits = String(value).trim().replace(/[٠-٩۰-۹]/g, digit => String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(digit) % 10));
+    return /^\d+$/.test(digits) ? Number(digits) : NaN;
+  }
+
   function viewAI() {
     const o = aiState;
-    const field = (label, key, attrs = {}) => { const i = el("input", { type: "text", value: o[key], dir: "auto", ...attrs }); i.addEventListener("input", () => { o[key] = i.value; }); return el("div", {}, el("label", { text: label }), i); };
-    const langSel = el("select", {}, el("option", { value: "ar", text: t("lang_ar") }), el("option", { value: "en", text: t("lang_en") })); langSel.value = o.lang;
+    const choices = (key, label, options, numeric = false) => {
+      const id = "ai-field-" + key;
+      const hint = numeric ? t("ai_count_range", { n: num(AI_MAX_COUNT) }) : t("ai_type_or_choose");
+      const input = el("input", { id, type: "text", value: o[key], dir: numeric ? null : "auto",
+        inputmode: numeric ? "numeric" : null, placeholder: hint });
+      const list = el("div", { class: "ai-choice-list" });
+      const menu = el("details", { class: "ai-choice-menu" },
+        el("summary", { "aria-label": label + " — " + t("ai_suggestions") }, el("span", { "aria-hidden": "true" }, "⌄")), list);
+      const control = el("div", { class: "ai-choice-control" }, input, menu);
+      const draw = () => {
+        list.replaceChildren(...options().map(value => el("button", {
+          type: "button", text: numeric || (key === "grade" && /^\d+$/.test(value)) ? num(Number(value)) : value,
+          onclick: () => { input.value = value; o[key] = value; input.removeAttribute("aria-invalid"); menu.open = false; input.focus(); }
+        })));
+      };
+      input.addEventListener("input", () => { o[key] = input.value; input.removeAttribute("aria-invalid"); });
+      menu.addEventListener("toggle", () => {
+        if (menu.open) {
+          control.closest(".ai-step").querySelectorAll(".ai-choice-menu[open]").forEach(other => { if (other !== menu) other.open = false; });
+          draw();
+        }
+      });
+      control.addEventListener("keydown", e => {
+        if (e.key === "Escape" && menu.open) { menu.open = false; input.focus(); }
+      });
+      document.addEventListener("pointerdown", e => { if (!control.contains(e.target)) menu.open = false; }, { signal: viewScope.signal });
+      return el("div", {}, el("label", { for: id, text: label }), control);
+    };
+    const inLessonLanguage = pairs => () => pairs.map(pair => pair[o.lang === "en" ? 1 : 0]);
+    const grades = () => [
+      ...(o.lang === "en" ? ["KG 1", "KG 2", "University", "Professional training"] : ["الروضة الأولى", "الروضة الثانية", "المرحلة الجامعية", "التدريب المهني"]),
+      ...Array.from({ length: 12 }, (_, i) => String(i + 1))
+    ];
+    const langSel = el("select", { id: "ai-field-lang" }, el("option", { value: "ar", text: t("lang_ar") }), el("option", { value: "en", text: t("lang_en") }));
+    langSel.value = o.lang;
     langSel.addEventListener("change", () => { o.lang = langSel.value; });
-    const sel = (key, vals) => { const s2 = el("select", {}, vals.map(v => el("option", { value: v, text: num(Number(v)) }))); s2.value = o[key]; s2.addEventListener("change", () => { o[key] = s2.value; }); return s2; };
     const modeSeg = el("div", { class: "seg" });
     const genOpts = el("div", {});
     const drawMode = () => { modeSeg.replaceChildren(...[["gen", "ai_mode_gen"], ["conv", "ai_mode_conv"]].map(([v, k]) => el("button", { type: "button", class: o.mode === v ? "on" : null, text: t(k), onclick: () => { o.mode = v; drawMode(); } }))); genOpts.hidden = o.mode !== "gen"; };
@@ -1587,7 +1643,9 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
       c.addEventListener("change", () => { o.types = [...types.querySelectorAll("input:checked")].map(x => x.value); });
       return el("label", { class: "check" }, c, t("t_" + k));
     }));
-    genOpts.append(el("div", { class: "row2" }, el("div", {}, el("label", { text: t("ai_count") }), sel("count", ["3", "5", "8", "10", "15", "20"])), el("div", {}, el("label", { text: t("ai_slides") }), sel("slides", ["1", "2", "3", "4", "5"]))),
+    genOpts.append(el("div", { class: "row2" },
+      choices("count", t("ai_count"), () => ["3", "5", "8", "10", "15", "20", "25", "30", "40", "50", "60"], true),
+      choices("slides", t("ai_slides"), () => ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "12", "15", "20", "25", "30", "40", "50", "60"], true)),
       el("span", { class: "lbl", text: t("ai_types") }), types);
     const src = el("textarea", { rows: 8, dir: "auto", placeholder: t("ai_source_ph") }); src.value = o.source;
     src.addEventListener("input", () => { o.source = src.value; });
@@ -1614,7 +1672,17 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
     const copy = async () => {
       if (!o.source.trim() && !o.files.some(f => f.status === "attach")) return say(t("ai_need_source"), true);
       if (o.mode === "gen" && !o.types.length) return say(t("ai_need_types"), true);
-      const prompt = aiPrompt(o);
+      const counts = { count: aiCount(o.count), slides: aiCount(o.slides) };
+      if (o.mode === "gen") {
+        for (const [key, value] of Object.entries(counts)) {
+          if (Number.isInteger(value) && value >= 1 && value <= AI_MAX_COUNT) continue;
+          const input = main.querySelector("#ai-field-" + key);
+          input.setAttribute("aria-invalid", "true");
+          input.focus();
+          return say(t("ai_count_range", { n: num(AI_MAX_COUNT) }), true);
+        }
+      }
+      const prompt = aiPrompt({ ...o, ...counts });
       try { await navigator.clipboard.writeText(prompt); manual.hidden = true; say("✓ " + t("ai_copied")); }
       catch { manual.hidden = false; manual.value = prompt; manual.select(); say(t("ai_manual")); }
     };
@@ -1630,7 +1698,7 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
     const main = el("main", { class: "wrap ai" },
       el("section", { class: "page-head" }, el("h1", { text: "✨ " + t("ai_lesson") }), el("p", { text: t("ai_sub") })),
       step(1, t("ai_step1"),
-        el("div", { class: "row2", style: "grid-template-columns:2fr 1fr 1fr 1fr" }, field(t("lesson_title"), "title"), field(t("lesson_subject"), "subject"), field(t("lesson_grade"), "grade"), el("div", {}, el("label", { text: t("lesson_lang") }), langSel)),
+        el("div", { class: "row2", style: "grid-template-columns:2fr 1fr 1fr 1fr" }, choices("title", t("lesson_title"), inLessonLanguage(AI_TOPICS)), choices("subject", t("lesson_subject"), inLessonLanguage(AI_SUBJECTS)), choices("grade", t("lesson_grade"), grades), el("div", {}, el("label", { for: "ai-field-lang", text: t("lesson_lang") }), langSel)),
         el("span", { class: "lbl", text: t("ai_mode") }), modeSeg, genOpts),
       step(2, t("ai_step2"), el("label", { text: t("ai_source") }), src,
         el("div", { style: "display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.6rem" }, el("button", { class: "btn", type: "button", text: "📎 " + t("ai_files"), onclick: addFiles })), fileList, note),
