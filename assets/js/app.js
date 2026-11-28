@@ -79,14 +79,15 @@
   }
   function modal(title, body, actions = []) {
     const bg = el("div", { class: "modal-bg" });
-    const close = () => bg.remove();
+    const close = () => { bg.remove(); document.removeEventListener("keydown", onEscape); };
+    const onEscape = e => { if (e.key === "Escape" && bg === [...document.querySelectorAll(".modal-bg")].at(-1)) close(); };
     const box = el("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": title },
       el("h3", { text: title }), body,
       el("div", { class: "actions" }, ...actions.map(a => el("button", { class: "btn " + (a.cls || ""), type: "button", text: a.label, onclick: () => { if (a.run?.() !== false) close(); } })))
     );
     bg.append(box);
     bg.addEventListener("click", e => { if (e.target === bg) close(); });
-    document.addEventListener("keydown", function esc(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", esc); } });
+    document.addEventListener("keydown", onEscape);
     document.body.append(bg);
     box.querySelector("button")?.focus();
     return close;
@@ -318,25 +319,46 @@
         el("button", { class: "btn ghost sm", type: "button", lang: lb, text: "🌐 " + t("lang_switch"), onclick: () => { settings.uiLang = lb; saveSettings(); route(); } }))
     ));
     const foot = el("footer", { class: "wrap site" }, el("span", {}, el("strong", { text: t("credit") }), " • " + t("rights")), el("span", { text: t("appName") + " • " + t("prototype_note") }));
-    app().replaceChildren(top, content, ...(active === "editor" ? [] : [foot]));
+    top.classList.toggle("editor-topbar", active === "editor");
+    const more = el("details", { class: "mobile-more" },
+      el("summary", {}, t("ui_more")),
+      el("div", { class: "mobile-more-menu" },
+        el("a", { href: "#/guide" }, t("nav_guide")),
+        el("a", { href: "#/settings" }, t("nav_settings")),
+        el("button", { type: "button", onclick: () => { settings.uiLang = lb; saveSettings(); route(); } }, t("lang_switch"))));
+    const mobileNav = el("nav", { class: "mobile-nav", "aria-label": t("appName") },
+      el("a", { href: "#/?lessons", "aria-current": active === "home" ? "page" : null, onclick: e => {
+        if (active === "home") { e.preventDefault(); $("#lessons")?.scrollIntoView(); }
+        else { e.preventDefault(); location.hash = "#/?lessons"; }
+      } }, t("my_lessons")),
+      el("a", { href: "#/library", "aria-current": active === "library" ? "page" : null }, t("nav_library")),
+      more);
+    app().replaceChildren(top, content, ...(active === "editor" ? [] : [foot, mobileNav]));
     wireInstall();
   }
 
   /* ---------- الصفحة الرئيسية ---------- */
   async function viewHome(scrollTo) {
     const lessons = (await ensureSamples()).sort((a, b) => b.updated - a.updated);
-    for (const l of lessons) await preloadMedia(l);
     const heroArt = el("div", { class: "hero-art" });
+    const lastLessonId = readJSON("sabbora.lastLesson", null);
+    const recent = lessons.find(l => l.id === lastLessonId);
     const main = el("main", { class: "wrap" },
       el("section", { class: "hero" },
         el("div", {},
           el("h1", { text: t("home_title") }),
           el("p", { text: t("home_sub") }),
           el("div", { class: "actions" },
-            el("button", { class: "btn amber lg", type: "button", text: "+ " + t("new_lesson"), onclick: createLesson }),
-            el("button", { class: "btn ghost lg", type: "button", text: "📥 " + t("lesson_from_file"), onclick: () => importAny(false) }),
-            el("a", { class: "btn ghost lg", href: "#/library", text: t("home_examples") }),
-            el("button", { class: "btn ghost lg", type: "button", text: t("import_lesson"), onclick: importLessonFile }))),
+            el("button", { class: "btn amber lg", type: "button", text: "+ " + t("new_lesson"), onclick: () =>
+              modal(t("new_lesson"), null, [
+                { label: t("ui_blank"), cls: "primary", run: createLesson },
+                { label: t("lesson_from_file"), run: () => importAny(false) },
+                { label: t("import_lesson"), run: importLessonFile },
+                { label: t("ai_lesson"), run: () => { location.hash = "#/ai"; } },
+                { label: t("back") }
+              ]) }),
+            recent ? el("a", { class: "btn ghost lg", href: "#/edit/" + recent.id, title: recent.title, text: t("ui_continue") }) :
+              el("a", { class: "btn ghost lg", href: "#/library", text: t("home_examples") }))),
         heroArt),
       el("section", { class: "section", id: "lessons" },
         el("div", { class: "section-head" }, el("h2", { text: t("my_lessons") }),
@@ -354,6 +376,7 @@
           modeCard("🧑‍🏫", "mode1", true), modeCard("📶", "mode2", false), modeCard("🌐", "mode3", false))),
     );
     shell("home", main);
+    if (scrollTo) document.getElementById(scrollTo)?.scrollIntoView();
     // معاينة حيّة لسؤال تجريبي في الواجهة
     const demo = lessons.find(l => l.id === (settings.uiLang === "en" ? "sample-en" : "sample-ar")) || lessons[0];
     const q = demo?.slides.find(s => s.type === "mcq");
@@ -391,10 +414,28 @@
         el("div", { class: "row" },
           el("a", { class: "btn primary sm", href: "#/present/" + l.id, text: "▶ " + t("present") }),
           el("a", { class: "btn sm", href: "#/edit/" + l.id, text: t("edit") }),
+          el("details", { class: "card-actions" }, el("summary", { class: "btn sm" }, t("ui_more")),
+            el("div", { class: "card-action-list" },
           el("button", { class: "btn sm", type: "button", text: t("duplicate"), onclick: async () => { const c = structuredClone(l); c.id = DB.uid(); c.title += t("copy_suffix"); c.updated = Date.now(); await DB.saveLesson(c); route(); } }),
           el("button", { class: "btn sm", type: "button", text: t("export"), onclick: () => exportLesson(l) }),
-          el("button", { class: "btn sm danger", type: "button", text: t("delete"), onclick: () => modal(t("delete"), el("p", { text: t("confirm_delete", { t: l.title }) }), [{ label: t("back") }, { label: t("delete"), cls: "danger", run: async () => { await deleteLesson(l.id); route(); } }]) }))));
-    requestAnimationFrame(() => mountStage(thumb, renderSlide(l.slides[0] || { type: "end" }, l, { mode: "thumb" })));
+          el("button", { class: "btn sm danger", type: "button", text: t("delete"), onclick: () => modal(t("delete"), el("p", { text: t("confirm_delete", { t: l.title }) }), [{ label: t("back") }, { label: t("delete"), cls: "danger", run: async () => { await deleteLesson(l.id); route(); } }]) }))))));
+    const first = l.slides[0] || { type: "end" };
+    const showPreview = async () => {
+      try {
+        if (first.media) await DB.url(first.media);
+        if (first.video) await DB.url(first.video);
+      } catch (e) { console.warn(e); }
+      if (thumb.isConnected) mountStage(thumb, renderSlide(first, l, { mode: "thumb" }));
+    };
+    if (typeof IntersectionObserver === "function") {
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        void showPreview();
+      }, { rootMargin: "160px" });
+      observer.observe(thumb);
+      viewScope.signal.addEventListener("abort", () => observer.disconnect(), { once: true });
+    } else requestAnimationFrame(showPreview);
     return card;
   }
   async function createLesson() {
@@ -463,21 +504,54 @@
   }
 
   /* ---------- المحرر ---------- */
-  let cur = null, sel = 0, saveT = null;
-  function scheduleSave() {
-    const s = $("#save-state"); if (s) s.textContent = t("saving");
+  let cur = null, sel = 0, saveT = null, pendingSave = null;
+  let viewScope = new AbortController();
+  let saveQueue = Promise.resolve();
+  const lessonSelections = new Map();
+  function flushSave() {
     clearTimeout(saveT);
-    saveT = setTimeout(async () => {
-      cur.updated = Date.now();
-      try { await DB.saveLesson(cur); if ($("#save-state")) $("#save-state").textContent = "✓ " + t("saved"); }
-      catch { toast(t("msg_storage_fail")); }
-    }, 400);
+    if (!pendingSave) return saveQueue;
+    const { lesson, state } = pendingSave;
+    pendingSave = null;
+    lesson.updated = Date.now();
+    const snapshot = structuredClone(lesson);
+    saveQueue = saveQueue.then(async () => {
+      try {
+        await DB.saveLesson(snapshot);
+        if (state?.isConnected && pendingSave?.lesson !== lesson) state.textContent = "✓ " + t("saved");
+      } catch {
+        if (state?.isConnected) state.textContent = t("msg_storage_fail");
+        toast(t("msg_storage_fail"));
+      }
+    });
+    return saveQueue;
+  }
+  function scheduleSave() {
+    const state = $("#save-state");
+    if (state) state.textContent = t("saving");
+    pendingSave = { lesson: cur, state };
+    clearTimeout(saveT);
+    saveT = setTimeout(flushSave, 400);
   }
   async function viewEditor(id) {
     cur = await DB.lesson(id);
     if (!cur) { location.hash = "#/"; return; }
+    try { localStorage.setItem("sabbora.lastLesson", JSON.stringify(id)); } catch { /* optional shortcut */ }
     await preloadMedia(cur);
-    sel = Math.min(sel, cur.slides.length - 1); if (sel < 0) sel = 0;
+    sel = Math.max(0, Math.min(lessonSelections.get(id) ?? 0, cur.slides.length - 1));
+    const form = el("aside", { class: "ed-form", id: "form" });
+    const formHome = el("div", { class: "editor-form-home" }, form);
+    const sheet = el("dialog", { class: "editor-sheet", "aria-label": t("ui_slide_edit") });
+    const editSlide = el("button", { class: "btn compact-edit", type: "button", text: t("ui_slide_edit"), onclick: () => {
+      sheet.append(form);
+      sheet.showModal();
+    } });
+    sheet.append(el("div", { class: "sheet-heading" }, el("strong", { text: t("ui_slide_edit") }),
+      el("button", { class: "btn sm", type: "button", text: t("ui_done"), onclick: () => sheet.close() })));
+    sheet.addEventListener("close", () => { formHome.append(form); editSlide.focus(); });
+    const compact = matchMedia("(max-width: 1100px)");
+    const closeWideSheet = e => { if (!e.matches && sheet.open) sheet.close(); };
+    compact.addEventListener("change", closeWideSheet, { signal: viewScope.signal });
     const root = el("main", { class: "editor" },
       el("aside", { class: "ed-side" }, el("h3", {}, el("span", { text: t("slides") }), el("span", { id: "slide-total" })), el("ul", { class: "thumbs", id: "thumbs" })),
       el("section", { class: "ed-main" },
@@ -485,13 +559,16 @@
           el("a", { class: "btn sm", href: "#/", text: (settings.uiLang === "ar" ? "→ " : "← ") + t("back") }),
           el("input", { class: "title-in", type: "text", id: "lesson-title", value: cur.title, dir: "auto", "aria-label": t("lesson_title") }),
           el("span", { class: "save-state", id: "save-state", text: "✓ " + t("saved") }),
-          addMenu(),
-          el("button", { class: "btn sm", type: "button", text: "🖨 " + t("print_pack"), onclick: printPack }),
-          el("a", { class: "btn sm", href: "#/guide", text: "❔ " + t("ed_help") }),
-          el("a", { class: "btn primary", href: "#/present/" + cur.id + "/" + sel, id: "present-btn", text: "▶ " + t("present") })),
+          el("details", { class: "editor-options" }, el("summary", { class: "btn sm" }, t("ui_more")),
+            el("div", { class: "editor-option-list" },
+              el("button", { class: "btn sm", type: "button", text: t("print_pack"), onclick: printPack }),
+              el("a", { class: "btn sm", href: "#/guide", text: t("ed_help") })))),
         el("div", { class: "preview", id: "preview" }),
-        lessonProps()),
-      el("aside", { class: "ed-form", id: "form" }));
+        el("div", { class: "editor-actions" }, addMenu(), editSlide,
+          el("a", { class: "btn primary", href: "#/present/" + cur.id + "/" + sel, id: "present-btn", text: "▶ " + t("present") })),
+        el("details", { class: "lesson-settings" },
+          el("summary", {}, t("ui_lesson_details")), lessonProps())),
+      formHome, sheet);
     shell("editor", root);
     $("#lesson-title").addEventListener("input", e => { cur.title = e.target.value; scheduleSave(); });
     drawThumbs(); drawPreview(); drawForm();
@@ -516,7 +593,7 @@
       el("h4", { text: t("add_import") }),
       item("📥", t("import_any"), () => importAny(true)), item("🧩", t("import_dalil"), importDalilInto), item("📊", t("bank_tpl"), downloadBank));
     btn.addEventListener("click", e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute("aria-expanded", String(!pop.hidden)); });
-    document.addEventListener("click", e => { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
+    document.addEventListener("click", e => { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); } }, { signal: viewScope.signal });
     wrap.append(btn, pop);
     return wrap;
   }
@@ -541,6 +618,7 @@
       ul.append(li);
       requestAnimationFrame(() => mountStage(mini, renderSlide(s, cur, { mode: "thumb" })));
     });
+    lessonSelections.set(cur.id, sel);
     const pb = $("#present-btn"); if (pb) pb.href = "#/present/" + cur.id + "/" + sel;
   }
   function refreshThumb() {
@@ -1033,24 +1111,19 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
       const st = stateOf(s);
       const b = (ic, label, fn, on, key) => el("button", { class: "pbtn" + (on ? " on" : ""), type: "button", title: label + (key ? "  (" + key + ")" : ""), "aria-label": label, "aria-pressed": on ? "true" : null, onclick: fn }, el("span", { class: "ic", text: ic }), el("span", { class: "lb", text: label }));
       const rtl = settings.uiLang === "ar";
-      const sep = () => el("span", { class: "sep" });
-      bar.replaceChildren(...[
-        el("span", { class: "grp nav" },
+      const navigation = el("span", { class: "grp nav" },
           b(rtl ? "→" : "←", t("p_prev"), () => go(-1)),
           el("button", { class: "pos", type: "button", title: t("p_overview") + " (G)", onclick: overview }, num(i + 1) + " / " + num(slides.length)),
-          b(rtl ? "←" : "→", t("p_next"), () => go(1))),
-        sep(),
-        el("span", { class: "grp" },
+          b(rtl ? "←" : "→", t("p_next"), () => go(1)));
+      const drawingTools = el("div", { class: "tool-buttons" },
           b("👆", t("p_tool_none"), () => setTool("none"), tool === "none"),
           b("✏️", t("p_pen"), () => setTool("pen"), tool === "pen", "P"),
           b("🖍", t("p_hl"), () => setTool("hl"), tool === "hl", "H"),
           b("⌨️", t("p_text"), () => setTool("text"), tool === "text", "T"),
           b("📐", t("p_shapes"), () => setTool("shape"), tool === "shape", "A"),
           b("🧽", t("p_eraser"), () => setTool("eraser"), tool === "eraser", "E"),
-          b("🔴", t("p_laser"), () => setTool("laser"), tool === "laser", "L")),
-        sep(),
-        el("span", { class: "grp" },
-          isQ ? b(st.revealed ? "🙈" : "💡", st.revealed ? t("p_hide") : t("p_reveal"), () => { st.revealed = !st.revealed; draw(); }, st.revealed) : null,
+          b("🔴", t("p_laser"), () => setTool("laser"), tool === "laser", "L"));
+      const classroomTools = el("div", { class: "tool-buttons" },
           (s.type === "mcq" || s.type === "tf") ? b("↺", t("p_reset"), () => { st.tally = []; draw(); }) : null,
           s.type === "point" && st.pins.length ? b("↺", t("p_reset"), () => { st.pins = []; draw(); }) : null,
           b("⬜", t("p_board"), boardMenu, false, "N"),
@@ -1059,23 +1132,44 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
           b("🎲", t("p_names"), namePicker, false, "R"),
           b("⭐", t("p_stars"), toggleStars, !!viewport.querySelector(".panel.stars")),
           b("👥", t("p_groups"), groupMaker),
-          b("🏆", t("p_teams"), toggleTeams, !!viewport.querySelector(".panel.teams"))),
-        sep(),
-        el("span", { class: "grp view" },
+          b("🏆", t("p_teams"), toggleTeams, !!viewport.querySelector(".panel.teams")));
+      const viewingTools = el("div", { class: "tool-buttons" },
           b("🔦", t("p_spot"), toggleSpot, !!viewport.querySelector(".spot"), "S"),
           b("🎭", t("p_curtain"), toggleCurtain, !curtain.hidden, "C"),
           b("⬛", t("p_blank"), () => blankScreen("#000"), false, "B"),
           b("⛶", t("p_fullscreen"), () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen?.(); }, !!document.fullscreenElement, "F"),
-          b("⌨", t("p_keys"), shortcuts, false, "?"),
-          b("✕", t("p_exit"), exit))
-      ]);
+          b("⌨", t("p_keys"), shortcuts, false, "?"));
+      const groups = el("div", { class: "present-tool-groups" },
+        ...[[t("ui_drawing"), drawingTools], [t("ui_classroom"), classroomTools], [t("ui_view"), viewingTools]]
+          .map(([label, buttons]) => el("section", {}, el("h4", { text: label }), buttons)));
+      const reveal = isQ ? b(st.revealed ? "−" : "✓", st.revealed ? t("p_hide") : t("p_reveal"),
+        () => { st.revealed = !st.revealed; draw(); }, st.revealed) : null;
+      const open = b("⋯", t("ui_tools"), () => toolsDialog.showModal());
+      open.classList.add("present-open-tools");
+      reveal?.classList.add("present-reveal");
+      const toolsDialog = el("dialog", { class: "present-tools", "aria-label": t("ui_tools") },
+        el("div", { class: "sheet-heading" }, el("strong", { text: t("ui_tools") }),
+          el("button", { class: "btn sm", type: "button", text: t("ui_done"), onclick: () => toolsDialog.close() })), groups);
+      groups.addEventListener("click", e => {
+        if (e.target.closest("button") && toolsDialog.open) toolsDialog.close();
+      }, true);
+      const timerOpen = !!viewport.querySelector(".timer-pop");
+      const activeLabel = { pen: "p_pen", hl: "p_hl", text: "p_text", shape: "p_shapes", eraser: "p_eraser", laser: "p_laser" }[tool];
+      const status = el("div", { class: "active-tools" },
+        activeLabel ? b("×", t(activeLabel), () => setTool("none"), true, t("p_tool_none")) : null,
+        timerOpen ? b("◷", t("p_timer"), toggleTimer, true) : null);
+      const exitButton = b("×", t("p_exit"), exit);
+      exitButton.classList.add("present-exit");
+      bar.classList.toggle("has-question", isQ);
+      bar.replaceChildren(navigation, reveal, status, open, exitButton, toolsDialog);
     }
     function go(step) { const j = i + step; if (j < 0 || j >= slides.length) return; i = j; if (!curtain.hidden) curtain.style.height = "100%"; draw(); }
     function exit() {
       if (document.fullscreenElement) document.exitFullscreen();
       document.removeEventListener("keydown", onKey);
       clearInterval(timerInt);
-      sel = Math.min(i, lesson.slides.length - 1);
+      const current = lesson.slides.findIndex(slide => slide.id === slides[i].id);
+      if (current >= 0) lessonSelections.set(lesson.id, current);
       location.hash = "#/edit/" + lesson.id;
     }
 
@@ -1147,7 +1241,8 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
 
     function onKey(e) {
       if (e.target.closest?.("input,textarea,select,[contenteditable=true]")) return;
-      if ($(".modal-bg")) return;
+      if ($(".modal-bg, .present-tools[open]")) return;
+      if (e.key === " " && e.target.closest?.("button")) return;
       const rtl = settings.uiLang === "ar";
       /* الاختصارات حسب موضع المفتاح، فتعمل مع لوحة المفاتيح العربية والإنجليزية */
       const c = e.code || "";
@@ -1164,7 +1259,8 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
         if (map[c]) { e.preventDefault(); map[c](); }
       }
     }
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, { signal: viewScope.signal });
+    viewScope.signal.addEventListener("abort", () => clearInterval(timerInt), { once: true });
 
     /* ---------- المؤقت ---------- */
     let timerInt = null;
@@ -1653,7 +1749,12 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
 
   /* ---------- الموجّه ---------- */
   async function route() {
-    const h = location.hash.replace(/^#\/?/, "").split("/");
+    viewScope.abort();
+    viewScope = new AbortController();
+    const hash = location.hash;
+    await flushSave();
+    if (hash !== location.hash) return;
+    const h = hash.replace(/^#\/?/, "").split("/");
     try {
       if (h[0] === "edit" && h[1]) await viewEditor(h[1]);
       else if (h[0] === "present" && h[1]) await viewPresent(h[1], h[2]);
@@ -1661,7 +1762,7 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
       else if (h[0] === "guide" || h[0] === "help") viewGuide();
       else if (h[0] === "library") await viewLibrary();
       else if (h[0] === "ai") viewAI();
-      else await viewHome();
+      else await viewHome(h[0] === "?lessons" ? "lessons" : undefined);
     } catch (e) {
       console.error(e);
       app().replaceChildren(el("div", { class: "wrap empty", style: "margin-top:3rem", text: t("msg_storage_fail") }));

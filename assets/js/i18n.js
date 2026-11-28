@@ -2,6 +2,16 @@
 /* نصوص الواجهة باللغتين. Interface strings in both languages. */
 window.I18N = {
   ar: {
+    ui_more: "المزيد",
+    ui_blank: "درس فارغ",
+    ui_continue: "متابعة آخر درس",
+    ui_slide_edit: "تعديل الشريحة",
+    ui_done: "تم",
+    ui_tools: "أدوات العرض",
+    ui_drawing: "الرسم والكتابة",
+    ui_classroom: "إدارة الصف",
+    ui_view: "التحكم في العرض",
+    ui_lesson_details: "تفاصيل الدرس",
     appName: "سبّورة",
     tagline: "حصتك التفاعلية، بإنترنت أو بدونه",
     nav_home: "دروسي",
@@ -279,6 +289,16 @@ window.I18N = {
   },
 
   en: {
+    ui_more: "More",
+    ui_blank: "Blank lesson",
+    ui_continue: "Resume last lesson",
+    ui_slide_edit: "Edit slide",
+    ui_done: "Done",
+    ui_tools: "Tools",
+    ui_drawing: "Draw and write",
+    ui_classroom: "Classroom",
+    ui_view: "Presentation",
+    ui_lesson_details: "Lesson details",
     appName: "Sabbora",
     tagline: "Your interactive lesson, online or offline",
     nav_home: "My lessons",

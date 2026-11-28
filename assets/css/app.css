@@ -546,3 +546,194 @@ label.inline select{width:auto}
 .pbar .grp.view .pbtn .ic{font-size:1.1rem}
 .psub .hint{position:static;flex-basis:100%;text-align:center;order:9;font-size:.85rem;color:#b9c6e4}
 .psub,.pbar{flex-shrink:0}
+
+/* Sabbora 5.1 — lesson workspace and touch controls */
+.mobile-nav, .compact-edit { display: none }
+#lessons { scroll-margin-block-start: 5rem }
+.card-actions summary, .editor-options summary, .mobile-more summary {
+  list-style: none;
+  cursor: pointer;
+}
+.card-actions summary::-webkit-details-marker,
+.editor-options summary::-webkit-details-marker,
+.mobile-more summary::-webkit-details-marker { display: none }
+.card-action-list, .editor-option-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding-block-start: .45rem;
+}
+.editor-options { position: relative }
+.editor-option-list {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 10;
+  min-width: 11rem;
+  flex-direction: column;
+  padding: .45rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.ed-head .title-in { min-width: 0 }
+.ed-head { gap: .4rem }
+.editor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem }
+.editor-actions > #present-btn { margin-inline-start: auto }
+.editor-form-home { min-width: 0; min-height: 0; display: flex }
+.editor-form-home > .ed-form { width: 100%; min-height: 0 }
+.editor-sheet, .present-tools {
+  width: min(100% - 2rem, 40rem);
+  max-height: min(85dvh, 680px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+  background: #fff;
+  text-align: start;
+  overscroll-behavior: contain;
+}
+.editor-sheet::backdrop, .present-tools::backdrop { background: rgb(10 18 35 / 65%) }
+.sheet-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  padding: .65rem .85rem;
+  background: #f4f6fa;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+.editor-sheet .ed-form { border: 0; overflow: visible }
+.present-tool-groups { padding: .75rem 1rem 1rem; display: grid; gap: .75rem }
+.present-tool-groups h4 { margin: 0 0 .35rem }
+.tool-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .35rem }
+.tool-buttons .pbtn { justify-content: flex-start; min-height: 44px; white-space: normal }
+.tool-buttons .pbtn.on { background: var(--amber); color: var(--navy) }
+.pbar {
+  display: grid;
+  grid-template-columns: auto auto max-content max-content;
+  justify-content: center;
+  justify-items: center;
+  gap: .35rem;
+  max-height: none;
+  overflow: visible;
+  padding-inline: max(.35rem, env(safe-area-inset-left)) max(.35rem, env(safe-area-inset-right));
+  padding-block-end: max(.35rem, env(safe-area-inset-bottom));
+}
+.pbar .nav { grid-column: 1; min-width: 0 }
+.pbar > .pbtn.on { border-color: var(--amber) }
+.pbar > .pbtn, .pbar .nav .pbtn, .pbar .pos {
+  min-width: 44px;
+  min-height: 44px;
+  padding: .22rem .35rem;
+}
+.pbar .pos { min-width: 3.2rem }
+.pbar > .pbtn .lb { display: block; font-size: .78rem }
+.pbar .active-tools { grid-column: 1 / -1; grid-row: 2; display: flex; gap: .3rem }
+.pbar .active-tools:empty { display: none }
+.pbar .active-tools .pbtn { flex-direction: row; min-height: 44px }
+.pbar .active-tools .lb { display: block }
+.present { padding-block-start: env(safe-area-inset-top) }
+@media (max-width: 1100px) {
+  .editor-form-home { display: none }
+  .compact-edit { display: inline-flex }
+  .editor { align-items: start }
+  .editor-topbar { display: none }
+}
+@media (max-width: 860px) {
+  #app:has(.mobile-nav) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)) }
+  .topbar .topnav { display: none }
+  .topbar-in { min-height: 54px }
+  .topbar { padding-block-start: env(safe-area-inset-top) }
+  .top-actions button:not(#install-btn) { display: none }
+  .mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: fixed;
+    z-index: 35;
+    inset: auto 0 0;
+    background: #fff;
+    box-shadow: 0 -4px 24px rgb(22 35 63 / 12%);
+    border-block-start: 1px solid var(--line);
+    padding: .25rem max(.35rem, env(safe-area-inset-right)) max(.25rem, env(safe-area-inset-bottom)) max(.35rem, env(safe-area-inset-left));
+  }
+  .mobile-nav > a, .mobile-more > summary {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding-inline: .25rem;
+    border-radius: 10px;
+    color: var(--navy);
+  }
+  .mobile-nav [aria-current="page"], .mobile-more[open] > summary { background: #eff3fa; font-weight: 700 }
+  .mobile-more { position: relative }
+  .mobile-more-menu {
+    display: grid;
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: calc(100% + .35rem);
+    min-width: 10rem;
+    padding: .4rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--shadow);
+  }
+  .mobile-more-menu a, .mobile-more-menu button {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    text-align: start;
+    padding-inline: .65rem;
+    border: 0;
+    background: transparent;
+    color: var(--navy);
+    font: inherit;
+  }
+  .editor { grid-template-columns: minmax(0, 1fr) }
+  .ed-main { grid-row: 1; grid-column: 1 }
+  .ed-side { grid-row: 2; grid-column: 1 }
+  .thumbs li { min-width: 105px }
+  .editor-actions .btn, .compact-edit { min-height: 44px }
+  .editor-sheet, .present-tools {
+    width: 100%;
+    max-width: 100%;
+    max-height: 85dvh;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #lessons { scroll-margin-block-start: .5rem }
+}
+@media (max-width: 560px) {
+  .hero { padding: .9rem 1rem; gap: 0 }
+  .hero h1 { font-size: clamp(1.5rem, 7vw, 2rem) }
+  .hero p { font-size: .95rem; margin-block: .2rem .55rem }
+  .hero .actions .btn { min-height: 44px; padding: .35rem .65rem; font-size: .95rem }
+  .editor-actions > #present-btn { margin-inline-start: 0 }
+  .pbar .nav { gap: .15rem }
+  .pbar > .pbtn .lb { max-width: 6rem; white-space: normal; line-height: 1.1; text-align: center }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-card, .hero-slide { transition: none }
+}
+.lesson-settings > summary { color: var(--muted); cursor: pointer }
+.lesson-settings[open] > summary { margin-block-end: .5rem }
+.pbar > .present-open-tools { grid-column: 3 }
+.pbar > .present-exit { grid-column: 4 }
+.pbar > .present-reveal { grid-column: 2 }
+.pbar > .grp.nav, .pbar > .pbtn { grid-row: 1 }
+.pbar {
+  padding-left: max(.35rem, env(safe-area-inset-left));
+  padding-right: max(.35rem, env(safe-area-inset-right));
+}
+@media (max-width: 400px) {
+  .pbar { grid-template-columns: auto max-content max-content }
+  .pbar > .present-open-tools { grid-column: 2 }
+  .pbar > .present-exit { grid-column: 3 }
+  .pbar > .present-reveal { grid-column: 1 / -1; grid-row: 2; flex-direction: row }
+  .pbar.has-question .active-tools { grid-row: 3 }
+}
