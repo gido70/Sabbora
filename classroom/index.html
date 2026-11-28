@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تسليمات الحصة | سبّورة</title><link rel="stylesheet" href="/room.css"><script defer src="/room.js"></script></head>
+<body><main>
+<header><h1>سبّورة</h1><p>تسليمات الحصة</p></header>
+<section id="teacher" hidden>
+<h2>١. افتح نشاطًا</h2>
+<p>اختر أنواع التسليم. تُحفظ الملفات في مجلد المعلم الذي يظهر في نافذة التشغيل.</p>
+<form id="setup">
+<label>عنوان النشاط <input name="title" maxlength="150" required></label>
+<fieldset><legend>أنواع التسليم</legend><div id="options"></div></fieldset>
+<button>فتح الاستقبال</button>
+</form>
+<label>الحصص المحفوظة <select id="rooms"></select></label>
+<div id="activity" hidden>
+<h2>٢. شارك رابط الطالب</h2>
+<label>عنوان وصول الطلاب <input id="address" type="url" dir="ltr"></label>
+<p>في الفصل استخدم عنوان الشبكة الظاهر في نافذة التشغيل. للحصة عن بُعد استخدم عنوان HTTPS الذي أعدّته المؤسسة لهذا الخادم.</p>
+<label>رابط الطالب <input id="join-link" readonly dir="ltr"></label>
+<h2>٣. راجع التسليمات</h2>
+<button type="button" id="refresh">تحديث القائمة</button>
+<button type="button" id="close">إغلاق الاستقبال</button>
+<ul id="items"></ul>
+</div>
+</section>
+<section id="student" hidden>
+<h2 id="activity-title"></h2>
+<p>اختر النوع المطلوب. يمكنك رفع ملف جاهز، أو التسجيل هنا عندما يتوفر الخيار. الحد لكل ملف 20 ميغابايت.</p>
+<form id="submit">
+<label>اسم المشارك <input name="name" maxlength="100" required></label>
+<label>نوع التسليم <select name="kind" required></select></label>
+<label id="file-field">ملف التسليم <input name="file" type="file"></label>
+<label id="link-field" hidden>الرابط <input name="link" type="url" dir="ltr"></label>
+<button type="button" id="capture" hidden>ابدأ التسجيل</button>
+<button type="button" id="stop" hidden>أوقف التسجيل</button>
+<p id="recorded"></p>
+<button type="submit">إرسال التسليم</button>
+</form>
+</section>
+<p id="status" role="status"></p>
+</main></body></html>

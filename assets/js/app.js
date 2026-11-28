@@ -391,16 +391,23 @@
   }
   function modeCard(icon, key, ready) {
     return el("button", { class: "card mode", type: "button", onclick: () => ready ? $("#lessons").scrollIntoView({ behavior: "smooth" }) : previewMode(key) },
-      el("div", { style: "display:flex;justify-content:space-between;align-items:center;width:100%" }, el("span", { class: "mode-icon", text: icon }), el("span", { class: "badge " + (ready ? "ok" : "wait"), text: t(ready ? "available" : "coming") })),
+      el("div", { style: "display:flex;justify-content:space-between;align-items:center;width:100%" }, el("span", { class: "mode-icon", text: icon }), el("span", { class: "badge " + (ready ? "ok" : "wait"), text: ready ? t("available") : (settings.uiLang === "ar" ? "إعداد مطلوب" : "Setup required") })),
       el("h3", { text: t(key + "_name") }), el("p", { text: t(key + "_desc") }));
   }
   function previewMode(key) {
-    const L = settings.uiLang;
-    const phone = el("div", { style: "width:220px;margin:1rem auto 0;border:10px solid #16233f;border-radius:28px;padding:14px 12px;background:#f3f5f9;text-align:center" },
-      el("div", { style: "font-size:.8rem;color:#5b6780", text: key === "mode2" ? "192.168.1.5 • " + (L === "ar" ? "شبكة الفصل" : "Class Wi-Fi") : "sabbora.app • 48213" }),
-      el("div", { style: "font-weight:700;margin:.6rem 0", text: L === "ar" ? "ما اسم تحوّل الماء إلى بخار؟" : "Which part takes in water?" }),
-      ...[0, 1, 2, 3].map(i => el("div", { style: `background:var(--o${i + 1});color:${i === 2 ? "#2a1d00" : "#fff"};border-radius:10px;padding:.5rem;margin:.35rem 0;font-weight:700`, text: SHAPES[i] + " " + LETTERS[L][i] })));
-    modal(t("mode_preview_title", { m: t(key + "_name") }), el("div", {}, el("p", { text: t(key + "_desc") }), el("p", { class: "help", text: t("mode_preview_body") }), phone), [{ label: "OK", cls: "primary" }]);
+    const en = settings.uiLang === "en";
+    const online = key === "mode3";
+    const steps = en
+      ? ["On the teacher’s computer, open the classroom folder from the full Sabbora package and run START-WINDOWS.cmd.",
+        online ? "Ask your institution to provide an HTTPS address for the classroom server. Use that address in the teacher panel." : "Connect the teacher computer and students to the same trusted network. Use the LAN address shown by the launcher.",
+        "Open an activity in the teacher panel, choose what students can submit, and share the student link only."]
+      : ["على جهاز المعلم، افتح مجلد classroom من حزمة سبّورة وشغّل START-WINDOWS.cmd.",
+        online ? "اطلب من المؤسسة إعداد عنوان HTTPS لخادم الفصل، ثم أدخل ذلك العنوان في لوحة المعلم." : "صِل جهاز المعلم وأجهزة الطلاب بالشبكة الموثوقة نفسها. استخدم عنوان الشبكة الظاهر في نافذة التشغيل.",
+        "افتح النشاط من لوحة المعلم، واختر أنواع التسليم، وشارك رابط الطالب فقط."];
+    modal(t(key + "_name"), el("div", {},
+      el("ol", {}, ...steps.map(step => el("li", { text: step }))),
+      el("a", { class: "btn primary", href: "http://localhost:8787/", target: "_blank", rel: "noopener" },
+        en ? "Open the local classroom page" : "فتح صفحة الفصل المحلية")), [{ label: t("back") }]);
   }
   function lessonCard(l) {
     const thumb = el("div", { class: "thumb", onclick: () => { location.hash = "#/edit/" + l.id; } });
@@ -1603,7 +1610,7 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
       const id = "ai-field-" + key;
       const hint = numeric ? t("ai_count_range", { n: num(AI_MAX_COUNT) }) : t("ai_type_or_choose");
       const input = el("input", { id, type: "text", value: o[key], dir: numeric ? null : "auto",
-        inputmode: numeric ? "numeric" : null, placeholder: hint });
+        inputmode: numeric ? "numeric" : null, placeholder: hint, title: hint });
       const list = el("div", { class: "ai-choice-list" });
       const menu = el("details", { class: "ai-choice-menu" },
         el("summary", { "aria-label": label + " — " + t("ai_suggestions") }, el("span", { "aria-hidden": "true" }, "⌄")), list);
@@ -1694,7 +1701,20 @@ ul.o{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:1
         location.hash = "#/edit/" + lesson.id;
       } catch { say(t("ai_bad_reply"), true); }
     };
-    const step = (n, title, ...kids) => el("section", { class: "card ai-step" }, el("h2", {}, el("span", { class: "g-num", text: num(n) }), title), ...kids);
+    const help = settings.uiLang === "en" ? [
+      "Open the arrow to choose a suggestion, or type directly. Lesson language controls the output. Choose New lesson to set the number of slides and questions, or Convert existing questions to preserve the questions in your source.",
+      "Paste the lesson or choose a file. If an attachment is marked for ChatGPT, send it there alongside the copied request.",
+      "Copy the request and paste it into ChatGPT. This step requires internet access. Paste the request first, then add any files marked for attachment.",
+      "Copy the JSON reply into the field below, then create the lesson. Review the slides and answers in the editor before presenting."
+    ] : [
+      "افتح السهم لاختيار اقتراح، أو اكتب مباشرة. لغة الدرس تحدد لغة الناتج. اختر «درس جديد» لتحديد العدد من ١ إلى ٦٠، أو «تحويل أسئلة موجودة» لاستخراج أسئلتك من المصدر.",
+      "الصق نص الدرس أو اختر ملفًا. إذا ظهر بجانب الملف أنه يتطلب إرفاقه في ChatGPT، أرسله هناك مع الطلب.",
+      "انسخ الطلب والصقه في ChatGPT. تحتاج هذه الخطوة إلى اتصال بالإنترنت. أضف بعد اللصق الملفات المشار إليها للإرفاق.",
+      "انسخ رد JSON والصقه في الحقل أدناه، ثم أنشئ الدرس. راجع الشرائح والإجابات داخل المحرر قبل العرض."
+    ];
+    const step = (n, title, ...kids) => el("section", { class: "card ai-step" },
+      el("h2", {}, el("span", { class: "g-num", text: num(n) }), title),
+      el("p", { class: "ai-step-help", text: help[n - 1] }), ...kids);
     const main = el("main", { class: "wrap ai" },
       el("section", { class: "page-head" }, el("h1", { text: "✨ " + t("ai_lesson") }), el("p", { text: t("ai_sub") })),
       step(1, t("ai_step1"),

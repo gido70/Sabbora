@@ -847,3 +847,12 @@ label.inline select{width:auto}
 }
 .ai-choice-list button:hover, .ai-choice-list button:focus-visible { background: var(--soft) }
 .ai-step .row2 > div { min-width: 0 }
+
+.ai-step-help {
+  margin-block: .65rem 1rem;
+  padding: .65rem .85rem;
+  border-inline-start: 3px solid #d4a850;
+  border-radius: 8px;
+  background: #eef4fb;
+  color: #223c58;
+}
